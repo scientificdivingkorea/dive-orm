@@ -547,17 +547,23 @@ async function pdfOf(build, name) {
     // a page may only end where a block starts, so no section is split across pages
     const tops = [...rep.querySelectorAll('.k')].map(e => Math.round(e.offsetTop * px)).sort((a, b) => a - b);
     const brk = [...rep.querySelectorAll('.k.pb')].map(e => Math.round(e.offsetTop * px));
+    // a page may hold up to 125% of A4 height, shrunk to fit, so a section that is slightly too long
+    // (or a page that would be left mostly blank) stays together instead of leaving empty space
+    const lim = Math.floor(slice * 1.25);
     for (let y = 0, p = 0; y < c.height; p++) {
-      let end = y + slice;
-      const force = brk.find(t => t > y + 40 && t < Math.min(end, c.height));
-      if (force) end = force;
-      else if (end >= c.height) end = c.height;
-      else { const t = tops.filter(t => t > y + 40 && t <= end).pop(); if (t) end = t; }
-      const h = end - y, part = document.createElement('canvas');
+      const stop = brk.find(t => t > y + 40) ?? c.height, fit = t => t > y + 40 && t <= stop;
+      let end;
+      if (stop - y <= slice) end = stop;
+      else if (stop - y <= lim) end = stop;
+      else {
+        end = tops.filter(t => fit(t) && t <= y + slice).pop() || y + slice;
+        if (y + slice - end > slice * 0.15) { const e2 = tops.filter(t => fit(t) && t <= y + lim).pop(); if (e2 > end) end = e2; }
+      }
+      const h = end - y, k = Math.min(1, slice / h), part = document.createElement('canvas');
       part.width = c.width; part.height = h;
       part.getContext('2d').drawImage(c, 0, y, c.width, h, 0, 0, c.width, h);
       if (p) pdf.addPage();
-      pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', 10, 10, W, h * W / c.width);
+      pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', 10 + W * (1 - k) / 2, 10, W * k, h * W / c.width * k);
       y = end;
     }
     await send(pdf.output('blob'), name, 'application/pdf');
