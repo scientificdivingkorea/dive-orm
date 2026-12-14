@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>과학 잠수 위험 관리</title>
-<meta name="claude:search" content="모바일에서 작성하는 과학 잠수 작업 위험 관리(ORM, GAR 모델) 양식. 잠수 전·후 체크리스트를 체크하고 6개 위험 요소에 0–10점을 매기면 합계와 GREEN/AMBER/RED 위험도가 자동 계산된다. 서명 후 이미지, PDF, 작성 파일로 메신저에 공유할 수 있다. 위험 관리 PDF 아래에 같은 날 잠수 로그(잠수사 1·잠수사 2 서명)가 함께 붙고, 섹션은 페이지 경계에서 잘리지 않는다. 과학잠수 로그북 탭에서는 잠수마다 시간, 수심, 기체, 환경, 작업, 사고 보고를 기록하고 누적 실적을 본다. NOAA Dive Operational Risk Management 양식과 AAUS 로그 항목 기반의 한국어 모바일판.">
+<meta name="claude:search" content="모바일에서 작성하는 과학 잠수 작업 위험 관리(ORM, GAR 모델) 양식. 잠수 전·후 체크리스트를 체크하고 6개 위험 요소에 0–10점을 매기면 합계와 GREEN/AMBER/RED 위험도가 자동 계산된다. 서명 후 이미지, PDF, 작성 파일로 메신저에 공유할 수 있다. 위험 관리 PDF에 GAR 모델 위험도 평가 기준표(선택 등급 표시)와 같은 날 잠수 로그(잠수사 1·잠수사 2 서명)가 함께 붙고, 섹션은 페이지 경계에서 잘리지 않는다. 과학잠수 로그북 탭에서는 잠수마다 시간, 수심, 기체, 환경, 작업, 사고 보고를 기록하고 누적 실적을 본다. NOAA Dive Operational Risk Management 양식과 AAUS 로그 항목 기반의 한국어 모바일판.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -136,6 +136,16 @@ select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--
 .gb .zl{justify-content:flex-start}.gb .zl span{text-align:center;white-space:nowrap;overflow:hidden}
 #rep .gb .row{background:#e3e9ee}#rep .gb .ax{color:#666}
 #rep .k{break-inside:avoid;padding-bottom:1px}
+#rep table.gar{table-layout:fixed;font-size:10px;line-height:1.38;margin-top:0}
+#rep .gar td,#rep .gar th{padding:4px 5px}
+#rep .gar th{text-align:center;font-size:10.5px}
+#rep .gar td b{display:block;font-size:11px;margin-bottom:2px;color:#0a3d62}
+#rep .gar td.fn{background:#eef3f7;font-size:10.5px;color:#333}
+#rep .gar td.fn b{font-size:12.5px}
+#rep .gar td.scr{text-align:center;vertical-align:middle;font-size:17px;font-weight:700}
+#rep .gar td.sel{background:#fff6cf}
+#rep .gar td.zn{color:#fff;font-weight:700;text-align:center;vertical-align:middle;font-size:12px}
+#rep .gnote{margin:4px 0 8px;color:#444;font-size:11.5px}
 a.s{font-size:14px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 #rep .lh{margin-top:20px;border-top:3px solid #0a3d62;padding-top:8px}
 #rep .lh h4{font-size:17px;margin-top:2px}
@@ -144,7 +154,7 @@ a.s{font-size:14px;padding:0 12px;border-radius:8px;border:1px solid var(--line)
 .olog .n{flex:none;font-weight:700;color:var(--sea);min-width:44px}
 .olog .t{flex:1;font-size:15px}
 .olog .t small{display:block;color:var(--mute);font-size:13px}
-@media print{#rep h4{break-after:avoid}body{padding:0;background:#fff}header,main,.bar,dialog,#toast{display:none!important}#rep{position:static;width:auto;padding:0}@page{size:A4;margin:12mm}}
+@media print{#rep .pb{break-before:page}#rep h4{break-after:avoid}body{padding:0;background:#fff}header,main,.bar,dialog,#toast{display:none!important}#rep{position:static;width:auto;padding:0}@page{size:A4;margin:12mm}}
 </style>
 
 <header>
@@ -482,6 +492,7 @@ function report() {
       <tr><th>해양조사 업체명</th><td colspan="3">${esc(S.svOrg)}</td></tr>
       <tr><th>담당자 서명</th><td colspan="3">${esc(S.svName)} ${S.sig2 ? `<img src="${S.sig2}" alt="">` : ''}</td></tr>
     </table></div>
+    ${garRef()}
     ${ormLogs().map(l => logBody(l, true)).join('')}
     <div class="k foot"><img src="${LOGO}" alt="USOKOREA"><span>USOKOREA DIVING PROGRAM · 유에스오코리아</span></div>`;
 }
@@ -534,9 +545,12 @@ async function pdfOf(build, name) {
     const slice = Math.floor(H * c.width / W), rep = $('rep'), px = c.width / rep.offsetWidth;
     // a page may only end where a block starts, so no section is split across pages
     const tops = [...rep.querySelectorAll('.k')].map(e => Math.round(e.offsetTop * px)).sort((a, b) => a - b);
+    const brk = [...rep.querySelectorAll('.k.pb')].map(e => Math.round(e.offsetTop * px));
     for (let y = 0, p = 0; y < c.height; p++) {
       let end = y + slice;
-      if (end >= c.height) end = c.height;
+      const force = brk.find(t => t > y + 40 && t < Math.min(end, c.height));
+      if (force) end = force;
+      else if (end >= c.height) end = c.height;
       else { const t = tops.filter(t => t > y + 40 && t <= end).pop(); if (t) end = t; }
       const h = end - y, part = document.createElement('canvas');
       part.width = c.width; part.height = h;
@@ -677,6 +691,21 @@ $('l-del').addEventListener('click', () => {
 });
 
 const v = (l, k) => { const x = l[k]; return Array.isArray(x) ? x.join(', ') : (x ?? ''); };
+// GAR criteria reference (USOKOREA DIVING PROGRAM sheet): starts on its own page; the level chosen for each factor is marked
+function garRef() {
+  const r = risk();
+  const cols = `<colgroup><col style="width:108px">${LV.map(() => '<col>').join('')}<col style="width:46px"></colgroup>`;
+  const head = `<table class="gar">${cols}<tr><th>위험 요소</th>${LV.map((l, i) => `<th style="background:${LVC[i]};color:#fff">${RANGE[i]}<br>${l}</th>`).join('')}<th>점수</th></tr></table>`;
+  const rows = F.map(f => {
+    const s = S.gar[f.k], lv = s === undefined ? -1 : lvOf(s);
+    return `<div class="k"><table class="gar" style="margin-top:-1px">${cols}<tr><td class="fn"><b>${f.n}</b>${f.s}</td>${f.L.map((l, i) => `<td${i === lv ? ` class="sel" style="border:2px solid ${LVC[i]}"` : ''}><b>${l}</b>${f.D[i]}</td>`).join('')}<td class="scr">${s ?? '-'}</td></tr></table></div>`;
+  }).join('');
+  const Z = [['GREEN', '#1f9d55', '0–23', 'Low Risk: 잠수(해양조사)를 진행하되, 현장 조건을 지속적으로 모니터링하십시오.'], ['AMBER', '#e8a317', '24–44', 'Medium Risk: 잠수(해양조사)를 진행하되, 현장 조건이 악화되는지 각별히 경계하며 모니터링하십시오.'], ['RED', '#d62839', '45–60', 'High Risk: 잠수(해양조사)를 연기하십시오. 연기할 수 없는 상황이라면 승인을 위해 상급자(안전 책임자)와 상의하십시오.']];
+  const zones = `<div class="k"><table class="gar" style="margin-top:8px;font-size:11px"><colgroup><col style="width:108px"><col><col style="width:96px"></colgroup>${Z.map(([c, h, rg, t]) => `<tr><td class="zn" style="background:${h}">${c}<br>${rg}</td><td${r.c === c ? ' class="sel"' : ''} style="vertical-align:middle">합계 ${rg} — ${t}</td>${c === 'GREEN' ? `<td rowspan="3" class="scr" style="background:${r.h};color:#fff">GAR<br>${r.sum}</td>` : ''}</tr>`).join('')}</table>
+    <p class="gnote"><b>참고:</b> 총점과 관계없이 두 항목의 점수가 7 이상이거나 한 항목의 점수가 8 이상인 경우, 작업을 연기하고 높은 점수가 나온 원인을 파악하십시오. 위험 요소를 완화할 수 없는 경우, 작업을 진행하기 전에 상급자의 승인을 받으십시오.</p></div>`;
+  return `<div class="k pb"><div class="hd"><div><div style="font-size:11px;color:#555">USOKOREA DIVING PROGRAM</div><h1>Operational Risk Management (GAR Model)</h1></div><div style="font-size:11px;color:#555;text-align:right">위험도 평가 기준표<br>${esc(S.meta.date || '')}</div></div>
+    <p class="gnote">각 위험 요소를 0–10점으로 평가하고 6개 점수를 더한 합계(최대 60)로 위험도(GREEN·AMBER·RED)를 정합니다. 제시된 예시들은 절대적인 기준이 아니며, 각 위험도를 대표하는 상황을 보여주기 위한 예시일 뿐입니다. <b>이번 작업에서 선택된 등급은 노란 칸으로 표시</b>했습니다.</p>${head}</div>${rows}${zones}`;
+}
 // log content in keep-together blocks; withTitle = attached under the risk form
 function logBody(l, withTitle) {
   const m = mins(l);
