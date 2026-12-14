@@ -89,9 +89,10 @@ dialog h2{margin-bottom:4px}
 section.inc{border-color:var(--r)}
 select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px;min-height:44px}
 #rep .kv{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #bbb;border-left:1px solid #bbb;margin-top:6px}
-#rep .kv div{display:flex;border-right:1px solid #bbb;border-bottom:1px solid #bbb;min-height:26px}
+#rep .kv div{display:flex;align-items:stretch;border-right:1px solid #bbb;border-bottom:1px solid #bbb;min-height:26px}
+#rep .kv span{display:flex;align-items:center}
 #rep .kv div.w{grid-column:1/-1}
-#rep .kv b{flex:none;width:118px;background:#eef3f7;padding:4px 6px;font-weight:700}
+#rep .kv b{flex:none;width:128px;background:#eef3f7;padding:4px 6px;font-weight:700;border-right:1px solid #bbb;word-break:keep-all}
 #rep .kv span{padding:4px 6px;white-space:pre-wrap}
 #rep .big{display:flex;gap:10px;margin-top:8px}
 #rep .big div{flex:1;border:2px solid #0a3d62;border-radius:6px;padding:6px 10px}
@@ -701,10 +702,17 @@ function garRef() {
     return `<div class="k"><table class="gar" style="margin-top:-1px">${cols}<tr><td class="fn"><b>${f.n}</b>${f.s}</td>${f.L.map((l, i) => `<td${i === lv ? ` class="sel" style="border:2px solid ${LVC[i]}"` : ''}><b>${l}</b>${f.D[i]}</td>`).join('')}<td class="scr">${s ?? '-'}</td></tr></table></div>`;
   }).join('');
   const Z = [['GREEN', '#1f9d55', '0–23', 'Low Risk: 잠수(해양조사)를 진행하되, 현장 조건을 지속적으로 모니터링하십시오.'], ['AMBER', '#e8a317', '24–44', 'Medium Risk: 잠수(해양조사)를 진행하되, 현장 조건이 악화되는지 각별히 경계하며 모니터링하십시오.'], ['RED', '#d62839', '45–60', 'High Risk: 잠수(해양조사)를 연기하십시오. 연기할 수 없는 상황이라면 승인을 위해 상급자(안전 책임자)와 상의하십시오.']];
-  const zones = `<div class="k"><table class="gar" style="margin-top:8px;font-size:11px"><colgroup><col style="width:108px"><col><col style="width:96px"></colgroup>${Z.map(([c, h, rg, t]) => `<tr><td class="zn" style="background:${h}">${c}<br>${rg}</td><td${r.c === c ? ' class="sel"' : ''} style="vertical-align:middle">합계 ${rg} — ${t}</td>${c === 'GREEN' ? `<td rowspan="3" class="scr" style="background:${r.h};color:#fff">GAR<br>${r.sum}</td>` : ''}</tr>`).join('')}</table>
+  const zones = `<div class="k"><table class="gar" style="margin-top:8px;font-size:11px"><colgroup><col style="width:108px">${LV.map(() => '<col>').join('')}<col style="width:46px"></colgroup>${Z.map(([c, h, rg, t]) => `<tr><td class="zn" style="background:${h}">${c}<br>${rg}</td><td colspan="6"${r.c === c ? ' class="sel"' : ''} style="vertical-align:middle">합계 ${rg} — ${t}</td>${c === 'GREEN' ? `<td rowspan="3" class="scr" style="background:${r.h};color:#fff;font-size:15px;padding:4px 2px"><span style="font-size:10px">GAR</span><br>${r.sum}</td>` : ''}</tr>`).join('')}</table>
     <p class="gnote"><b>참고:</b> 총점과 관계없이 두 항목의 점수가 7 이상이거나 한 항목의 점수가 8 이상인 경우, 작업을 연기하고 높은 점수가 나온 원인을 파악하십시오. 위험 요소를 완화할 수 없는 경우, 작업을 진행하기 전에 상급자의 승인을 받으십시오.</p></div>`;
   return `<div class="k pb"><div class="hd"><div><div style="font-size:11px;color:#555">USOKOREA DIVING PROGRAM</div><h1>Operational Risk Management (GAR Model)</h1></div><div style="font-size:11px;color:#555;text-align:right">위험도 평가 기준표<br>${esc(S.meta.date || '')}</div></div>
     <p class="gnote">각 위험 요소를 0–10점으로 평가하고 6개 점수를 더한 합계(최대 60)로 위험도(GREEN·AMBER·RED)를 정합니다. 제시된 예시들은 절대적인 기준이 아니며, 각 위험도를 대표하는 상황을 보여주기 위한 예시일 뿐입니다. <b>이번 작업에서 선택된 등급은 노란 칸으로 표시</b>했습니다.</p>${head}</div>${rows}${zones}`;
+}
+// mark full-width kv rows: text/multi fields, plus a half field left without a partner
+function kvRows(fs) {
+  const out = []; let half = [];
+  const flush = () => { half.forEach((f, i) => out.push([f[0], f[1], f[2], half.length % 2 && i === half.length - 1])); half = []; };
+  fs.forEach(f => { if (f[2] === 'text' || f[2] === 'multi') { flush(); out.push([f[0], f[1], f[2], true]); } else half.push(f); });
+  flush(); return out;
 }
 // log content in keep-together blocks; withTitle = attached under the risk form
 function logBody(l, withTitle) {
@@ -712,10 +720,10 @@ function logBody(l, withTitle) {
   const skip = new Set(['no', 'fo2', 'itype', 'idesc', 'inc', 'note']);
   const big = `<div class="big"><div>최대 수심<b>${l.maxd ? esc(l.maxd) + ' m' : '-'}</b></div><div>잠수 시간<b>${m === null ? '-' : m + ' 분'}</b></div><div>바닥 수온<b>${l.wtb ? esc(l.wtb) + ' °C' : '-'}</b></div><div>시야<b>${l.vis ? esc(l.vis) + ' m' : '-'}</b></div></div>`;
   return (withTitle ? `<div class="k lh"><h4>잠수 로그북 · #${esc(l.no)}</h4><div style="color:#333">${esc(l.date)} · ${esc(l.site || '지점 미입력')} · 잠수사 1 ${esc(l.diver || '-')} · 잠수사 2 ${esc(l.buddy || '-')}</div>${big}</div>` : `<div class="k">${big}</div>`)
-    + LF.slice(0, 9).map(g => `<div class="k"><h4>${g.g}</h4><div class="kv">${g.f.filter(([k]) => !skip.has(k)).map(([k, lab, t]) => `<div class="${t === 'text' || t === 'multi' ? 'w' : ''}"><b>${lab}</b><span>${esc(k === 'gas' && l.gas !== '공기' && l.fo2 ? l.gas + ' (O₂ ' + l.fo2 + '%)' : v(l, k)) || '-'}</span></div>`).join('')}</div></div>`).join('')
+    + LF.slice(0, 9).map(g => `<div class="k"><h4>${g.g}</h4><div class="kv">${kvRows(g.f.filter(([k]) => !skip.has(k))).map(([k, lab, t, w]) => `<div class="${w ? 'w' : ''}"><b>${lab}</b><span>${esc(k === 'gas' && l.gas !== '공기' && l.fo2 ? l.gas + ' (O₂ ' + l.fo2 + '%)' : v(l, k)) || '-'}</span></div>`).join('')}</div></div>`).join('')
     + (hasInc(l) ? `<div class="k"><div class="incb"><b>⚠ 사고 · 이상 보고</b> — ${esc(v(l, 'itype')) || '유형 미입력'}<div style="white-space:pre-wrap;margin-top:4px;color:#111">${esc(l.idesc) || '상세 보고 미작성'}</div></div></div>` : '<div class="k"><h4>사고 · 이상 보고</h4><div>없음</div></div>')
     + (l.note ? `<div class="k"><h4>비고</h4><div style="white-space:pre-wrap">${esc(l.note)}</div></div>` : '')
-    + `<div class="k"><h4>로그북 서명</h4><table style="margin-top:4px"><tr><th style="width:90px">잠수사 1</th><td>${esc(l.diver)} ${l.sigD ? `<img src="${l.sigD}" alt="">` : ''}</td><th style="width:90px">잠수사 2</th><td>${esc(l.buddy)} ${l.sigB ? `<img src="${l.sigB}" alt="">` : ''}</td></tr></table></div>`;
+    + `<div class="k"><h4>로그북 서명</h4><table style="margin-top:4px;table-layout:fixed"><colgroup><col style="width:128px"><col><col style="width:128px"><col></colgroup><tr><th>잠수사 1</th><td>${esc(l.diver)} ${l.sigD ? `<img src="${l.sigD}" alt="">` : ''}</td><th>잠수사 2</th><td>${esc(l.buddy)} ${l.sigB ? `<img src="${l.sigB}" alt="">` : ''}</td></tr></table></div>`;
 }
 // logs attached under the risk form: same date as the form, else the open log
 const ormLogs = () => { const d = S.meta.date, same = d ? sorted().reverse().filter(x => x.date === d) : []; return same.length ? same : [L()].filter(Boolean); };
@@ -775,5 +783,6 @@ checks($('post'), POST, 'post', 'post', '잠수 후 점검표');
 garUI(); fields(); save(false);
 }
 </script>
+
 
 </body></html>
