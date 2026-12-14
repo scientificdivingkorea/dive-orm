@@ -148,7 +148,13 @@ select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--
 #rep .gar td.zn{color:#fff;font-weight:700;text-align:center;vertical-align:middle;font-size:12px}
 #rep .gnote{margin:4px 0 8px;color:#444;font-size:11.5px}
 a.s{font-size:14px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-#rep .lh{margin-top:20px;border-top:3px solid #0a3d62;padding-top:8px}
+#rep .lh{margin-top:0;border-top:3px solid #0a3d62;padding-top:8px}
+#rep .lh~.k h4{margin:8px 0 0;font-size:13px}
+#rep .lh~.k .kv{margin-top:3px;font-size:12px}
+#rep .lh~.k .kv div{min-height:21px}
+#rep .lh~.k .kv b,#rep .lh~.k .kv span{padding:2px 6px}
+#rep .lh .big div{padding:4px 10px}
+#rep .lh .big b{font-size:19px}
 #rep .lh h4{font-size:17px;margin-top:2px}
 .olog{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
 .olog:first-of-type{border-top:0}
@@ -725,7 +731,7 @@ function logBody(l, withTitle) {
   const m = mins(l);
   const skip = new Set(['no', 'fo2', 'itype', 'idesc', 'inc', 'note']);
   const big = `<div class="big"><div>최대 수심<b>${l.maxd ? esc(l.maxd) + ' m' : '-'}</b></div><div>잠수 시간<b>${m === null ? '-' : m + ' 분'}</b></div><div>바닥 수온<b>${l.wtb ? esc(l.wtb) + ' °C' : '-'}</b></div><div>시야<b>${l.vis ? esc(l.vis) + ' m' : '-'}</b></div></div>`;
-  return (withTitle ? `<div class="k lh"><h4>잠수 로그북 · #${esc(l.no)}</h4><div style="color:#333">${esc(l.date)} · ${esc(l.site || '지점 미입력')} · 잠수사 1 ${esc(l.diver || '-')} · 잠수사 2 ${esc(l.buddy || '-')}</div>${big}</div>` : `<div class="k">${big}</div>`)
+  return (withTitle ? `<div class="k lh pb"><h4>잠수 로그북 · #${esc(l.no)}</h4><div style="color:#333">${esc(l.date)} · ${esc(l.site || '지점 미입력')} · 잠수사 1 ${esc(l.diver || '-')} · 잠수사 2 ${esc(l.buddy || '-')}</div>${big}</div>` : `<div class="k">${big}</div>`)
     + LF.slice(0, 9).map(g => `<div class="k"><h4>${g.g}</h4><div class="kv">${kvRows(g.f.filter(([k]) => !skip.has(k))).map(([k, lab, t, w]) => `<div class="${w ? 'w' : ''}"><b>${lab}</b><span>${esc(k === 'gas' && l.gas !== '공기' && l.fo2 ? l.gas + ' (O₂ ' + l.fo2 + '%)' : v(l, k)) || '-'}</span></div>`).join('')}</div></div>`).join('')
     + (hasInc(l) ? `<div class="k"><div class="incb"><b>⚠ 사고 · 이상 보고</b> — ${esc(v(l, 'itype')) || '유형 미입력'}<div style="white-space:pre-wrap;margin-top:4px;color:#111">${esc(l.idesc) || '상세 보고 미작성'}</div></div></div>` : '<div class="k"><h4>사고 · 이상 보고</h4><div>없음</div></div>')
     + (l.note ? `<div class="k"><h4>비고</h4><div style="white-space:pre-wrap">${esc(l.note)}</div></div>` : '')
