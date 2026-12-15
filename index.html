@@ -170,6 +170,21 @@ a.s{font-size:14px;padding:0 12px;border-radius:8px;border:1px solid var(--line)
 .hrow .t{flex:1;font-size:15px}.hrow .t small{display:block;color:var(--mute);font-size:13px}
 .hrow .cur{color:var(--sea);font-weight:700;font-size:13px}
 .hrow .hd{flex:none;min-height:40px;font-size:13px}
+.pf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.pay{border-top:1px solid var(--line);padding:12px 0}
+.pay:first-child{border-top:0}
+.pay .top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.pay .top b{font-size:16px}.pay .top span{color:var(--mute);font-size:14px}
+.pay .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.pay .amt{flex:1 1 130px;display:flex;align-items:center;gap:6px}
+.pay .amt input{margin:0;text-align:right}
+.pay .st{font:inherit;font-weight:700;font-size:14px;min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--r);background:light-dark(#fde8ea,#3a1218);color:light-dark(#b0101f,#ffb3bd)}
+.pay .st.on{border-color:var(--g);background:light-dark(#e3f5ea,#0f2e1c);color:light-dark(#137a3e,#8be0ae)}
+.pay .pd{flex:0 1 160px;margin:0}
+.rate{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+.rate:first-child{border-top:0}
+.rate b{flex:1 1 90px}.rate input{flex:1 1 120px;margin:0;text-align:right}.rate select{flex:0 0 96px;margin:0}
+input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px;min-height:44px}
 .olog .n{flex:none;font-weight:700;color:var(--sea);min-width:44px}
 .olog .t{flex:1;font-size:15px}
 .olog .t small{display:block;color:var(--mute);font-size:13px}
@@ -186,6 +201,7 @@ a.s{font-size:14px;padding:0 12px;border-radius:8px;border:1px solid var(--line)
 <nav class="tabs" aria-label="화면 선택">
   <a href="#risk" id="t-orm" class="on">위험 관리</a>
   <a href="#logbook" id="t-log">잠수 로그북</a>
+  <a href="#pay" id="t-pay">급여 정산</a>
 </nav>
 <main id="v-orm">
   <section>
@@ -271,6 +287,40 @@ a.s{font-size:14px;padding:0 12px;border-radius:8px;border:1px solid var(--line)
   </section>
   <p class="note" style="padding:0 4px 12px">필수 기록 항목은 AAUS 과학잠수 표준 2.70(개인 잠수 로그)과 부록의 통계 분류(잠수 구분·방식·기체·감압 계산·특수 환경·사고 유형)를 따랐습니다.</p>
 </main>
+
+<main id="v-pay" hidden>
+  <section>
+    <h2>급여 정산 <span class="prog">이 휴대폰에만 저장 · 업체에 보내는 PDF에 들어가지 않음</span></h2>
+    <div class="stats" id="p-stats"></div>
+    <div class="pf">
+      <label class="f">잠수사<select id="p-who"></select></label>
+      <label class="f">월<select id="p-mon"></select></label>
+      <label class="f">상태<select id="p-st"><option value="">전체</option><option value="no">미정산</option><option value="yes">정산 완료</option></select></label>
+    </div>
+    <div id="p-list"></div>
+    <p class="note">로그북의 잠수사 1·잠수사 2 이름과 날짜로 자동으로 만들어집니다. 같은 날 여러 번 잠수하면 하루 1건으로 묶입니다. 금액을 비워 두면 아래 단가로 계산합니다.</p>
+  </section>
+  <section>
+    <h2>잠수사별 단가</h2>
+    <div id="p-rates"></div>
+    <p class="note">일당: 잠수한 날마다 1회 지급 · 회당: 그날 잠수 횟수만큼 지급</p>
+  </section>
+  <section>
+    <h2>내보내기 · 백업</h2>
+    <div class="lrow">
+      <button class="s pri" id="p-pdf" type="button">정산 내역 PDF</button>
+      <button class="s" id="p-bak" type="button">급여 백업 보내기</button>
+      <label class="s" for="p-file" style="display:inline-flex;align-items:center;min-height:44px">백업 불러오기</label>
+      <input type="file" id="p-file" accept=".json,application/json" hidden>
+    </div>
+    <p class="note">정산 내역 PDF는 위에서 고른 잠수사 · 월 · 상태 그대로 만들어집니다. 잠수사 본인에게 보낼 때 쓰세요.</p>
+  </section>
+</main>
+
+<div class="bar" id="bar-pay" hidden>
+  <div class="pill"><div class="dot" id="pb-n" style="background:var(--r)">0</div><div><b>미정산</b><br><span id="pb-c" style="color:var(--mute)"></span></div></div>
+  <button class="go" id="pb-go" type="button" style="background:var(--sea);color:#fff">미정산만 보기</button>
+</div>
 
 <div class="bar" id="bar-log" hidden>
   <div class="pill"><div class="dot" id="lb-no" style="background:var(--sea)">1</div><div><b id="lb-t">로그</b><br><span id="lb-c" style="color:var(--mute)"></span></div></div>
@@ -837,16 +887,95 @@ $('lo-file').addEventListener('change', async e => {
   e.target.value = '';
 });
 
+/* ---------------- 급여 정산 (private: never part of the risk / log reports) ---------------- */
+const PKEY = 'dive-pay:v1';
+let PY = {rates: {}, items: {}};
+try { const t = localStorage.getItem(PKEY); if (t) PY = Object.assign(PY, JSON.parse(t)); } catch (e) {}
+const pstore = () => { try { localStorage.setItem(PKEY, JSON.stringify(PY)); } catch (e) {} };
+const won = n => (Math.round(n) || 0).toLocaleString('ko-KR') + '원';
+// one entry per diver per day, built from the logbook (잠수사 1 = diver, 잠수사 2 = buddy)
+function pentries() {
+  const map = new Map();
+  for (const l of LB.logs) for (const [k, role] of [['diver', '잠수사 1'], ['buddy', '잠수사 2']]) {
+    const who = (l[k] || '').trim(); if (!who || !l.date) continue;
+    const key = l.date + '|' + who;
+    if (!map.has(key)) map.set(key, {key, date: l.date, who, roles: new Set(), sites: new Set(), dives: 0, min: 0});
+    const e = map.get(key); e.roles.add(role); if (l.site) e.sites.add(l.site); e.dives++; e.min += mins(l) || 0;
+  }
+  return [...map.values()].map(e => {
+    const it = PY.items[e.key] || {}, r = PY.rates[e.who] || {};
+    const auto = (num(r.amt) || 0) * (r.unit === 'dive' ? e.dives : 1);
+    return {...e, it, auto, amt: num(it.amt) ?? auto, paid: !!it.paid};
+  }).sort((a, b) => b.date.localeCompare(a.date) || a.who.localeCompare(b.who));
+}
+const pfilter = es => { const w = $('p-who').value, m = $('p-mon').value, st = $('p-st').value; return es.filter(e => (!w || e.who === w) && (!m || e.date.startsWith(m)) && (!st || (st === 'yes') === e.paid)); };
+function popts(sel, vals, all, cur) { sel.innerHTML = `<option value="">${all}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join(''); sel.value = vals.includes(cur) ? cur : ''; }
+function ppaint() {
+  const es = pentries();
+  popts($('p-who'), [...new Set(es.map(e => e.who))].sort(), '전체', $('p-who').value);
+  popts($('p-mon'), [...new Set(es.map(e => e.date.slice(0, 7)))].sort().reverse(), '전체', $('p-mon').value);
+  const fs = pfilter(es), un = fs.filter(e => !e.paid), pd = fs.filter(e => e.paid), sum = a => a.reduce((t, e) => t + e.amt, 0);
+  $('p-stats').innerHTML = `<div class="inact"><b>${won(sum(un))}</b><span>미정산 ${un.length}건</span></div><div class="act"><b>${won(sum(pd))}</b><span>정산 완료 ${pd.length}건</span></div><div><b>${won(sum(fs))}</b><span>합계 ${fs.length}건</span></div>`;
+  $('p-list').innerHTML = fs.length ? fs.map(e => `<div class="pay" data-key="${esc(e.key)}">
+    <div class="top"><b>${esc(e.date)} · ${esc(e.who)}</b><span>${[...e.roles].join('·')} · ${esc([...e.sites].join(', ') || '지점 미입력')} · 잠수 ${e.dives}회${e.min ? ' · ' + e.min + '분' : ''}</span></div>
+    <div class="row"><span class="amt"><input type="number" inputmode="numeric" min="0" step="1000" data-f="amt" value="${e.it.amt ?? ''}" placeholder="${e.auto ? e.auto.toLocaleString('ko-KR') : '금액'}" aria-label="${esc(e.who)} ${esc(e.date)} 금액"><span>원</span></span>
+    <button type="button" class="st${e.paid ? ' on' : ''}" data-f="paid">${e.paid ? '✓ 정산 완료' : '미정산'}</button>
+    ${e.paid ? `<label class="f" style="display:flex;align-items:center;gap:6px;flex:0 1 210px">정산일<input type="date" class="pd" data-f="paidAt" value="${esc(e.it.paidAt || '')}"></label>` : ''}</div></div>`).join('') : '<p class="note">조건에 맞는 기록이 없습니다. 로그북에 잠수사 이름과 날짜를 입력하면 자동으로 생깁니다.</p>';
+  const all = es.filter(e => !e.paid);
+  $('pb-n').textContent = all.length; $('pb-c').textContent = won(all.reduce((t, e) => t + e.amt, 0));
+  const names = [...new Set(es.map(e => e.who))].sort();
+  $('p-rates').innerHTML = names.length ? names.map(n => { const r = PY.rates[n] || {}; return `<div class="rate" data-who="${esc(n)}"><b>${esc(n)}</b><input type="number" inputmode="numeric" min="0" step="1000" data-r="amt" value="${r.amt ?? ''}" placeholder="단가 (원)" aria-label="${esc(n)} 단가"><select data-r="unit" aria-label="${esc(n)} 지급 기준"><option value="day"${r.unit !== 'dive' ? ' selected' : ''}>일당</option><option value="dive"${r.unit === 'dive' ? ' selected' : ''}>회당</option></select></div>`; }).join('') : '<p class="note">로그북에 잠수사 이름을 입력하면 여기에 나타납니다.</p>';
+}
+const pit = key => PY.items[key] || (PY.items[key] = {});
+$('p-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-f="paid"]'); if (!b) return;
+  const it = pit(b.closest('.pay').dataset.key); it.paid = !it.paid;
+  if (it.paid && !it.paidAt) it.paidAt = today(); if (!it.paid) delete it.paidAt;
+  pstore(); ppaint(); toast(it.paid ? '정산 완료로 바꿨습니다 · 정산일 ' + it.paidAt : '미정산으로 되돌렸습니다');
+});
+$('p-list').addEventListener('change', e => {
+  const f = e.target.dataset.f; if (f !== 'amt' && f !== 'paidAt') return;
+  const it = pit(e.target.closest('.pay').dataset.key), v = e.target.value.trim();
+  if (v === '') delete it[f]; else it[f] = f === 'amt' ? num(v) : v;
+  pstore(); ppaint();
+});
+$('p-rates').addEventListener('change', e => {
+  const k = e.target.dataset.r; if (!k) return;
+  const who = e.target.closest('.rate').dataset.who, r = PY.rates[who] || (PY.rates[who] = {});
+  r[k] = k === 'amt' ? num(e.target.value) : e.target.value; pstore(); ppaint();
+});
+['p-who', 'p-mon', 'p-st'].forEach(id => $(id).addEventListener('change', ppaint));
+$('pb-go').addEventListener('click', () => { $('p-st').value = 'no'; ppaint(); $('p-list').scrollIntoView({behavior: 'smooth'}); });
+function payReport() {
+  const fs = pfilter(pentries()), w = $('p-who').value, m = $('p-mon').value, st = $('p-st').value;
+  const un = fs.filter(e => !e.paid), pd = fs.filter(e => e.paid), sum = a => a.reduce((t, e) => t + e.amt, 0);
+  $('rep').innerHTML = `
+    <div class="k"><div class="hd"><div><div style="font-size:11px;color:#555">USOKOREA DIVING PROGRAM · 잠수사 급여 정산</div><h1>급여 정산 내역${w ? ' — ' + esc(w) : ''}</h1></div><div style="font-size:12px;color:#333;text-align:right">${m ? esc(m) : '전체 기간'}${st ? ' · ' + (st === 'yes' ? '정산 완료' : '미정산') : ''}<br>출력 ${today()}</div></div>
+    <div class="big"><div>미정산<b>${won(sum(un))}</b>${un.length}건</div><div>정산 완료<b>${won(sum(pd))}</b>${pd.length}건</div><div>합계<b>${won(sum(fs))}</b>${fs.length}건</div></div></div>
+    <div class="k"><table style="font-size:12px;margin-top:12px"><tr><th>날짜</th><th>잠수사</th><th>지점</th><th style="text-align:center">잠수</th><th style="text-align:right">금액</th><th>상태</th><th>정산일</th></tr>
+    ${fs.map(e => `<tr><td>${esc(e.date)}</td><td>${esc(e.who)}</td><td>${esc([...e.sites].join(', '))}</td><td style="text-align:center">${e.dives}회</td><td style="text-align:right">${won(e.amt)}</td><td style="font-weight:700;color:${e.paid ? '#137a3e' : '#b0101f'}">${e.paid ? '정산 완료' : '미정산'}</td><td>${esc(e.it.paidAt || '')}</td></tr>`).join('')}</table></div>
+    <div class="k foot"><img src="${LOGO}" alt="USOKOREA"><span>USOKOREA DIVING PROGRAM · 유에스오코리아</span></div>`;
+}
+$('p-pdf').addEventListener('click', () => pdfOf(payReport, `급여정산_${$('p-who').value || '전체'}_${$('p-mon').value || today()}.pdf`.replace(/[\\/:*?"<>|\s]+/g, '')));
+$('p-bak').addEventListener('click', () => send(new Blob([JSON.stringify({type: 'dive-pay', v: 1, pay: PY})], {type: 'application/json'}), `급여정산_백업_${today()}.json`, 'application/json'));
+$('p-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (d.type !== 'dive-pay' || !d.pay) throw 0; PY.rates = {...PY.rates, ...d.pay.rates}; PY.items = {...PY.items, ...d.pay.items}; pstore(); ppaint(); toast('급여 백업을 합쳤습니다'); }
+  catch (err) { toast('급여 백업 파일이 아닙니다'); }
+  e.target.value = '';
+});
 function view() {
-  const log = location.hash === '#logbook';
-  $('v-orm').hidden = $('bar-orm').hidden = log; $('v-log').hidden = $('bar-log').hidden = !log;
-  $('t-orm').classList.toggle('on', !log); $('t-log').classList.toggle('on', log);
-  if (!log) { paintOrmLogs(); paintHist(); }
-  $('t-orm').setAttribute('aria-current', !log ? 'page' : 'false'); $('t-log').setAttribute('aria-current', log ? 'page' : 'false');
+  const t = location.hash === '#logbook' ? 'log' : location.hash === '#pay' ? 'pay' : 'orm';
+  for (const k of ['orm', 'log', 'pay']) {
+    $('v-' + k).hidden = $('bar-' + k).hidden = k !== t;
+    $('t-' + k).classList.toggle('on', k === t); $('t-' + k).setAttribute('aria-current', k === t ? 'page' : 'false');
+  }
+  if (t === 'orm') { paintOrmLogs(); paintHist(); }
+  if (t === 'pay') ppaint();
 }
 window.addEventListener('hashchange', view);
 if (window.claude?.use) $('o-print').hidden = true;
-window.addEventListener('beforeprint', () => location.hash === '#logbook' ? logReport() : report());
+window.addEventListener('beforeprint', () => location.hash === '#logbook' ? logReport() : location.hash === '#pay' ? payReport() : report());
 lfill(); lpaint(); view();
 
 checks($('pre'), PRE, 'pre', 'pre', '잠수 전 점검');
