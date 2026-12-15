@@ -163,6 +163,13 @@ a.s{font-size:14px;padding:0 12px;border-radius:8px;border:1px solid var(--line)
 #rep .lh h4{font-size:17px;margin-top:2px}
 .olog{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
 .olog:first-of-type{border-top:0}
+.hrow{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.hrow:first-child{border-top:0}
+.hrow .ho{flex:1;display:flex;gap:10px;align-items:center;text-align:left;font:inherit;color:var(--ink);background:none;border:0;padding:6px 0;min-height:48px}
+.hrow .gs{flex:none;min-width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:16px}
+.hrow .t{flex:1;font-size:15px}.hrow .t small{display:block;color:var(--mute);font-size:13px}
+.hrow .cur{color:var(--sea);font-weight:700;font-size:13px}
+.hrow .hd{flex:none;min-height:40px;font-size:13px}
 .olog .n{flex:none;font-weight:700;color:var(--sea);min-width:44px}
 .olog .t{flex:1;font-size:15px}
 .olog .t small{display:block;color:var(--mute);font-size:13px}
@@ -233,6 +240,13 @@ a.s{font-size:14px;padding:0 12px;border-radius:8px;border:1px solid var(--line)
     <div class="lrow"><a class="s" href="#logbook" style="display:inline-flex;align-items:center;text-decoration:none;min-height:44px">로그북에서 작성 · 수정</a></div>
     <p class="note">위험 관리 날짜와 같은 날의 로그(없으면 지금 열린 로그)가 PDF·이미지·인쇄에서 위험 관리 아래에 함께 들어갑니다.</p>
   </section>
+
+  <section id="hist">
+    <h2>지난 위험 관리 기록 <span class="prog" id="h-cnt"></span></h2>
+    <div id="h-list"></div>
+    <div class="lrow"><button class="s pri" id="h-new" type="button">＋ 새 위험 관리 작성</button></div>
+    <p class="note">작성한 양식은 모두 이 휴대폰에 자동 저장되어 여기에 남습니다. 누르면 그 기록을 열어 다시 보거나 수정하고, 카톡 공유로 다시 보낼 수 있습니다.</p>
+  </section>
 </main>
 
 <main id="v-log" hidden>
@@ -289,7 +303,8 @@ a.s{font-size:14px;padding:0 12px;border-radius:8px;border:1px solid var(--line)
   <button class="opt" id="o-print" type="button"><b>인쇄하기</b><small>프린터로 출력하거나 인쇄 화면에서 PDF로 저장</small></button>
   <label class="opt" for="o-file"><b>받은 파일 불러오기</b><small>카톡으로 받은 작성 파일(.html)을 열어 이어서 작성</small></label>
   <input type="file" id="o-file" accept=".html,.htm,.json,text/html,application/json" hidden>
-  <button class="opt" id="o-new" type="button"><b>새 양식</b><small>지금 내용을 지우고 빈 양식으로 시작</small></button>
+  <button class="opt" id="o-hist" type="button"><b>지난 기록 보기</b><small>이전에 작성한 위험 관리 양식 목록 — 다시 열어 보기·다시 보내기</small></button>
+  <button class="opt" id="o-new" type="button"><b>새 양식</b><small>지금 내용은 지난 기록에 남기고 빈 양식으로 시작</small></button>
   <button class="s" id="o-close" type="button" style="width:100%;margin-top:12px;min-height:44px">닫기</button>
 </dialog>
 
@@ -369,10 +384,11 @@ const keyOf = id => 'dive-orm:' + id;
 let S;
 try {
   const last = localStorage.getItem('dive-orm:last');
-  const pick = seed.id ? keyOf(seed.id) : last;
+  let want = null; try { want = sessionStorage.getItem('dive-orm:open'); sessionStorage.removeItem('dive-orm:open'); } catch (e) {}
+  const pick = want || (seed.id ? keyOf(seed.id) : last);
   const saved = pick && localStorage.getItem(pick);
   const loc = saved ? JSON.parse(saved) : null;
-  S = seed.id && (!loc || (seed.u || 0) > (loc.u || 0)) ? seed : loc;
+  S = !want && seed.id && (!loc || (seed.u || 0) > (loc.u || 0)) ? seed : loc;
 } catch (e) { S = seed.id ? seed : null; }
 if (!S) S = blank();
 
@@ -609,11 +625,37 @@ $('o-file').addEventListener('change', async e => {
   } catch (err) { toast('이 파일에서 작성 내용을 찾을 수 없습니다'); }
   e.target.value = '';
 });
-$('o-new').addEventListener('click', () => {
-  if (!$('o-new').dataset.sure) { $('o-new').dataset.sure = 1; $('o-new').querySelector('small').textContent = '한 번 더 누르면 지워집니다'; return; }
-  S = blank(); save(); setTimeout(() => location.reload(), 300);
+$('o-new').addEventListener('click', () => newForm());
+/* ---------------- 지난 위험 관리 기록 ---------------- */
+// every form lives in localStorage as dive-orm:<id>; this lists them, opens one, or deletes one
+function hist() {
+  const out = [];
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k.startsWith('dive-orm:') || k === 'dive-orm:last') continue; try { const x = JSON.parse(localStorage.getItem(k)); if (x && x.id) out.push(x); } catch (e) {} } } catch (e) {}
+  if (!out.some(x => x.id === S.id)) out.push(S);
+  return out.map(x => x.id === S.id ? S : x).sort((a, b) => (b.meta?.date || '').localeCompare(a.meta?.date || '') || (b.u || 0) - (a.u || 0));
+}
+const used = x => Object.keys(x.gar || {}).length || x.meta?.site || x.meta?.project || x.memo || x.signer;
+function gsum(x) { const v = F.map(f => x.gar?.[f.k]).filter(n => n !== undefined); const t = v.reduce((a, b) => a + b, 0); return {n: v.length, t, h: t <= 23 ? '#1f9d55' : t <= 44 ? '#e8a317' : '#d62839'}; }
+function paintHist() {
+  const box = $('h-list'); if (!box) return;
+  const rows = hist().filter(x => x.id === S.id || used(x));
+  $('h-cnt').textContent = rows.length + '건';
+  box.innerHTML = rows.map(x => { const g = gsum(x), m = x.meta || {}; return `<div class="hrow"><button type="button" class="ho" data-id="${esc(x.id)}"><span class="gs" style="background:${g.n ? g.h : '#8a99a6'}">${g.n ? g.t : '-'}</span><span class="t">${esc(m.date || '날짜 없음')} · ${esc(m.site || '지점 미입력')}${x.id === S.id ? ' <span class="cur">지금 작성 중</span>' : ''}<small>${esc(m.project || '작업명 없음')}${x.signer ? ' · 작성자 ' + esc(x.signer) : ''}</small></span></button>${x.id === S.id ? '' : `<button type="button" class="s hd" data-del="${esc(x.id)}">삭제</button>`}</div>`; }).join('');
+}
+function flush() { clearTimeout(tmr); try { localStorage.setItem(keyOf(S.id), JSON.stringify(S)); localStorage.setItem('dive-orm:last', keyOf(S.id)); } catch (e) {} }
+function openForm(id) { flush(); try { localStorage.setItem('dive-orm:last', keyOf(id)); sessionStorage.setItem('dive-orm:open', keyOf(id)); } catch (e) {} if (location.hash) history.replaceState(null, '', location.pathname + location.search); location.reload(); }
+function newForm() { flush(); S = blank(); flush(); try { sessionStorage.setItem('dive-orm:open', keyOf(S.id)); } catch (e) {} toast('새 양식을 시작합니다. 이전 양식은 지난 기록에 있습니다'); setTimeout(() => { window.scrollTo(0, 0); location.reload(); }, 600); }
+$('h-new').addEventListener('click', newForm);
+$('o-hist').addEventListener('click', () => { $('dlg').close(); paintHist(); $('hist').scrollIntoView({behavior: 'smooth'}); });
+$('h-list').addEventListener('click', e => {
+  const o = e.target.closest('[data-id]'), d = e.target.closest('[data-del]');
+  if (o) { if (o.dataset.id !== S.id) openForm(o.dataset.id); else window.scrollTo({top: 0, behavior: 'smooth'}); return; }
+  if (d) {
+    if (!d.dataset.sure) { d.dataset.sure = 1; d.textContent = '정말 삭제'; return; }
+    try { localStorage.removeItem(keyOf(d.dataset.del)); } catch (e) {} paintHist(); toast('기록을 삭제했습니다');
+  }
 });
-$('open').addEventListener('click', () => { const n = $('o-new'); delete n.dataset.sure; n.querySelector('small').textContent = '지금 내용을 지우고 빈 양식으로 시작'; $('dlg').showModal(); });
+$('open').addEventListener('click', () => { const n = $('o-new'); delete n.dataset.sure; n.querySelector('small').textContent = '지금 내용은 지난 기록에 남기고 빈 양식으로 시작'; $('dlg').showModal(); });
 $('o-close').addEventListener('click', () => $('dlg').close());
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
 /* ---------------- 잠수 로그북 ---------------- */
@@ -799,7 +841,7 @@ function view() {
   const log = location.hash === '#logbook';
   $('v-orm').hidden = $('bar-orm').hidden = log; $('v-log').hidden = $('bar-log').hidden = !log;
   $('t-orm').classList.toggle('on', !log); $('t-log').classList.toggle('on', log);
-  if (!log) paintOrmLogs();
+  if (!log) { paintOrmLogs(); paintHist(); }
   $('t-orm').setAttribute('aria-current', !log ? 'page' : 'false'); $('t-log').setAttribute('aria-current', log ? 'page' : 'false');
 }
 window.addEventListener('hashchange', view);
