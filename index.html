@@ -304,7 +304,8 @@ input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);backg
   <section>
     <h2>잠수사별 단가</h2>
     <div id="p-rates"></div>
-    <p class="note">일당: 잠수한 날마다 1회 지급 · 회당: 그날 잠수 횟수만큼 지급</p>
+    <div class="rate"><input type="text" id="p-addn" placeholder="잠수사 이름" aria-label="추가할 잠수사 이름" style="flex:1 1 110px;margin:0"><input type="number" inputmode="numeric" min="0" step="1000" id="p-adda" placeholder="단가 (원)" aria-label="추가할 잠수사 단가"><button class="s pri" id="p-add" type="button" style="min-height:44px">＋ 추가</button></div>
+    <p class="note">일당: 잠수한 날마다 1회 지급 · 회당: 그날 잠수 횟수만큼 지급. 로그북에 아직 없는 잠수사도 미리 추가해 둘 수 있습니다. 로그북에 같은 이름을 쓰면 그 단가로 계산됩니다.</p>
   </section>
   <section>
     <h2>내보내기 · 백업</h2>
@@ -927,8 +928,8 @@ function ppaint() {
     ${e.paid ? `<label class="f" style="display:flex;align-items:center;gap:6px;flex:0 1 210px">정산일<input type="date" class="pd" data-f="paidAt" value="${esc(e.it.paidAt || '')}"></label>` : ''}</div></div>`).join('') : '<p class="note">조건에 맞는 기록이 없습니다. 로그북에 잠수사 이름과 날짜를 입력하면 자동으로 생깁니다.</p>';
   const all = es.filter(e => !e.paid);
   $('pb-n').textContent = all.length; $('pb-c').textContent = won(all.reduce((t, e) => t + e.amt, 0));
-  const names = [...new Set(es.map(e => e.who))].sort();
-  $('p-rates').innerHTML = names.length ? names.map(n => { const r = PY.rates[n] || {}; return `<div class="rate" data-who="${esc(n)}"><b>${esc(n)}</b><input type="number" inputmode="numeric" min="0" step="1000" data-r="amt" value="${r.amt ?? ''}" placeholder="단가 (원)" aria-label="${esc(n)} 단가"><select data-r="unit" aria-label="${esc(n)} 지급 기준"><option value="day"${r.unit !== 'dive' ? ' selected' : ''}>일당</option><option value="dive"${r.unit === 'dive' ? ' selected' : ''}>회당</option></select></div>`; }).join('') : '<p class="note">로그북에 잠수사 이름을 입력하면 여기에 나타납니다.</p>';
+  const names = [...new Set([...es.map(e => e.who), ...Object.keys(PY.rates)])].sort();
+  $('p-rates').innerHTML = names.length ? names.map(n => { const r = PY.rates[n] || {}; return `<div class="rate" data-who="${esc(n)}"><b>${esc(n)}</b><input type="number" inputmode="numeric" min="0" step="1000" data-r="amt" value="${r.amt ?? ''}" placeholder="단가 (원)" aria-label="${esc(n)} 단가"><select data-r="unit" aria-label="${esc(n)} 지급 기준"><option value="day"${r.unit !== 'dive' ? ' selected' : ''}>일당</option><option value="dive"${r.unit === 'dive' ? ' selected' : ''}>회당</option></select></div>`; }).join('') : '<p class="note">로그북에 잠수사 이름을 입력하거나 아래에서 추가하면 여기에 나타납니다.</p>';
 }
 const pit = key => PY.items[key] || (PY.items[key] = {});
 $('p-list').addEventListener('click', e => {
@@ -952,6 +953,18 @@ $('p-rates').addEventListener('change', e => {
   r[k] = k === 'amt' ? num(e.target.value) : e.target.value; pstore(); ppaint();
 });
 ['p-who', 'p-mon', 'p-st'].forEach(id => $(id).addEventListener('change', ppaint));
+$('p-add').addEventListener('click', () => {
+  const n = $('p-addn').value.trim(); if (!n) { toast('잠수사 이름을 입력하세요'); return; }
+  const r = PY.rates[n] || (PY.rates[n] = {}); r.amt = num($('p-adda').value); if (!r.unit) r.unit = 'day';
+  pstore(); $('p-addn').value = $('p-adda').value = ''; ppaint(); toast(n + ' 단가를 저장했습니다');
+});
+// a link like #pay?rates=이름:200000,이름2:300000 fills the rates on this phone only (the part after # never reaches the server)
+(() => {
+  const m = location.hash.match(/^#pay\?rates=(.*)$/); if (!m) return;
+  let n = 0; try { for (const part of decodeURIComponent(m[1]).split(',')) { const [who, amt, unit] = part.split(':').map(x => (x || '').trim()); if (!who || num(amt) === null) continue; const r = PY.rates[who] || (PY.rates[who] = {}); r.amt = num(amt); r.unit = unit === 'dive' ? 'dive' : (r.unit || 'day'); n++; } } catch (e) {}
+  pstore(); history.replaceState(null, '', location.pathname + location.search + '#pay');
+  setTimeout(() => toast(`잠수사 ${n}명의 단가를 넣었습니다`), 300);
+})();
 $('pb-go').addEventListener('click', () => { $('p-st').value = 'no'; ppaint(); $('p-list').scrollIntoView({behavior: 'smooth'}); });
 function payReport() {
   const fs = pfilter(pentries()), w = $('p-who').value, m = $('p-mon').value, st = $('p-st').value;
