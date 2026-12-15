@@ -170,6 +170,7 @@ a.s{font-size:14px;padding:0 12px;border-radius:8px;border:1px solid var(--line)
 .hrow .t{flex:1;font-size:15px}.hrow .t small{display:block;color:var(--mute);font-size:13px}
 .hrow .cur{color:var(--sea);font-weight:700;font-size:13px}
 .hrow .hd{flex:none;min-height:40px;font-size:13px}
+.bar .sv{font:inherit;font-weight:700;font-size:16px;min-height:48px;padding:0 16px;border-radius:12px;border:2px solid var(--sea);background:var(--card);color:light-dark(var(--sea),#7cc4ff);flex:none}
 .pf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
 .pay{border-top:1px solid var(--line);padding:12px 0}
 .pay:first-child{border-top:0}
@@ -319,11 +320,13 @@ input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);backg
 
 <div class="bar" id="bar-pay" hidden>
   <div class="pill"><div class="dot" id="pb-n" style="background:var(--r)">0</div><div><b>미정산</b><br><span id="pb-c" style="color:var(--mute)"></span></div></div>
-  <button class="go" id="pb-go" type="button" style="background:var(--sea);color:#fff">미정산만 보기</button>
+  <button class="sv" data-save type="button">저장</button>
+  <button class="go" id="pb-go" type="button" style="background:var(--sea);color:#fff">미정산만</button>
 </div>
 
 <div class="bar" id="bar-log" hidden>
   <div class="pill"><div class="dot" id="lb-no" style="background:var(--sea)">1</div><div><b id="lb-t">로그</b><br><span id="lb-c" style="color:var(--mute)"></span></div></div>
+  <button class="sv" data-save type="button">저장</button>
   <button class="go" id="l-open" type="button">카톡 공유</button>
 </div>
 
@@ -341,6 +344,7 @@ input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);backg
 
 <div class="bar" id="bar-orm">
   <div class="pill"><div class="dot" id="bar-dot">0</div><div><b id="bar-l">GREEN</b><br><span id="bar-c" style="color:var(--mute)"></span></div></div>
+  <button class="sv" data-save type="button">저장</button>
   <button class="go" id="open" type="button">카톡 공유</button>
 </div>
 
@@ -939,6 +943,9 @@ $('p-list').addEventListener('change', e => {
   if (v === '') delete it[f]; else it[f] = f === 'amt' ? num(v) : v;
   pstore(); ppaint();
 });
+// keep typing saved even before the field loses focus
+$('p-list').addEventListener('input', e => { if (e.target.dataset.f !== 'amt') return; const it = pit(e.target.closest('.pay').dataset.key), v = e.target.value.trim(); if (v === '') delete it.amt; else it.amt = num(v); pstore(); });
+$('p-rates').addEventListener('input', e => { if (e.target.dataset.r !== 'amt') return; const who = e.target.closest('.rate').dataset.who; (PY.rates[who] || (PY.rates[who] = {})).amt = num(e.target.value); pstore(); });
 $('p-rates').addEventListener('change', e => {
   const k = e.target.dataset.r; if (!k) return;
   const who = e.target.closest('.rate').dataset.who, r = PY.rates[who] || (PY.rates[who] = {});
@@ -964,6 +971,17 @@ $('p-file').addEventListener('change', async e => {
   catch (err) { toast('급여 백업 파일이 아닙니다'); }
   e.target.value = '';
 });
+// 저장 button: commits the field being typed in, then writes everything to this phone right away
+document.querySelectorAll('[data-save]').forEach(b => b.addEventListener('click', () => {
+  const a = document.activeElement; if (a && a.blur && a !== document.body) a.blur();
+  setTimeout(() => {
+    flush(); lstore(); pstore();
+    let ok = true; try { ok = !!localStorage.getItem(PKEY) || !Object.keys(PY.items).length; } catch (e) { ok = false; }
+    const d = new Date(), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    toast(ok ? `✓ 저장했습니다 (${hm})` : '저장하지 못했습니다. 개인정보 보호 브라우징을 끄고 다시 시도하세요.');
+    if (location.hash === '#pay') ppaint();
+  }, 50);
+}));
 function view() {
   const t = location.hash === '#logbook' ? 'log' : location.hash === '#pay' ? 'pay' : 'orm';
   for (const k of ['orm', 'log', 'pay']) {
