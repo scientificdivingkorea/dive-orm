@@ -500,7 +500,7 @@ function report() {
     ${ck(POST, 'post', 'post').replaceAll('<div class="k">', '<div class="k p2">')}
     ${S.memo ? `<div class="k p2"><h4>위험 완화 조치 · 메모</h4><div class="memo">${esc(S.memo)}</div></div>` : ''}
     <div class="k p2"><h4>확인 및 서명</h4><table class="sigt">
-      <tr><th style="width:150px">작업 위험 관리 작성자</th><td>${esc(S.signer)} ${S.sig ? `<img src="${S.sig}" alt="">` : ''}</td><th style="width:60px">날짜</th><td style="width:110px">${esc(S.signDate)}</td></tr>
+      <tr><th style="width:150px">작업 위험 관리<br>작성자</th><td>${esc(S.signer)} ${S.sig ? `<img src="${S.sig}" alt="">` : ''}</td><th style="width:60px">날짜</th><td style="width:110px">${esc(S.signDate)}</td></tr>
       <tr><th>해양조사 업체명</th><td colspan="3">${esc(S.svOrg)}</td></tr>
       <tr><th>담당자 서명</th><td colspan="3">${esc(S.svName)} ${S.sig2 ? `<img src="${S.sig2}" alt="">` : ''}</td></tr>
     </table></div>
