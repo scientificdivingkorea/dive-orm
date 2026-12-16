@@ -461,10 +461,23 @@ const blank = () => ({id: Date.now().toString(36), meta:{date: today()}, pre:{},
 let seed = {};
 try { seed = JSON.parse($('seed').textContent || '{}'); } catch (e) {}
 const keyOf = id => 'dive-orm:' + id;
+let want = null; // a form opened on purpose from the history list (edits go to that record)
+const dayOf = t => { const d = new Date(t || 0); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const FORK = new Set();
+// first change on a later day to a form from an earlier day: the earlier version is kept as its own record
+function forkOld() {
+  if (FORK.has(S.id)) return; FORK.add(S.id);
+  if (want === keyOf(S.id)) return;
+  let old = null; try { old = JSON.parse(localStorage.getItem(keyOf(S.id)) || 'null'); } catch (e) {}
+  if (!old || !used(old) || dayOf(old.u) === today() || !(old.meta?.date && old.meta.date < today())) return;
+  old.id = Date.now().toString(36) + 'k';
+  try { localStorage.setItem(keyOf(old.id), JSON.stringify(old)); } catch (e) { return; }
+  setTimeout(() => toast(`${old.meta.date} 위험 관리는 지난 기록에 그대로 보관했습니다`), 50);
+}
 let S;
 try {
   const last = localStorage.getItem('dive-orm:last');
-  let want = null; try { want = sessionStorage.getItem('dive-orm:open'); sessionStorage.removeItem('dive-orm:open'); } catch (e) {}
+  want = null; try { want = sessionStorage.getItem('dive-orm:open'); sessionStorage.removeItem('dive-orm:open'); } catch (e) {}
   const pick = want || (seed.id ? keyOf(seed.id) : last);
   const saved = pick && localStorage.getItem(pick);
   const loc = saved ? JSON.parse(saved) : null;
@@ -473,7 +486,7 @@ try {
 if (!S) S = blank();
 
 let tmr;
-const save = (touch = true) => { if (touch) S.u = Date.now(); clearTimeout(tmr); tmr = setTimeout(() => { try { localStorage.setItem(keyOf(S.id), JSON.stringify(S)); localStorage.setItem('dive-orm:last', keyOf(S.id)); } catch (e) {} }, 250); };
+const save = (touch = true) => { if (touch) { forkOld(); S.u = Date.now(); } clearTimeout(tmr); tmr = setTimeout(() => { try { localStorage.setItem(keyOf(S.id), JSON.stringify(S)); localStorage.setItem('dive-orm:last', keyOf(S.id)); } catch (e) {} }, 250); };
 const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2600); };
 
 function checks(el, groups, bag, pfx, title) {
@@ -792,7 +805,19 @@ let LB = {logs: [], cur: null};
 try { const t = localStorage.getItem(LKEY); if (t) LB = JSON.parse(t); } catch (e) {}
 const L = () => LB.logs.find(x => x.id === LB.cur);
 const lstore = () => { try { localStorage.setItem(LKEY, JSON.stringify(LB)); } catch (e) {} };
-const lsave = () => { const l = L(); if (l) l.u = Date.now(); lstore(); lpaint(); };
+const LFORK = new Set(), LKEEP = new Set(), LDONE = new Set();
+// same for logs: editing an earlier day's log on a later day keeps the earlier version as its own log
+function lforkOld(l) {
+  if (!l || LFORK.has(l.id)) return; LFORK.add(l.id);
+  if (LKEEP.has(l.id)) return;
+  let old = null; try { old = (JSON.parse(localStorage.getItem(LKEY) || '{}').logs || []).find(x => x.id === l.id); } catch (e) {}
+  if (!old || !lhas(old) || dayOf(old.u) === today() || !(old.date && old.date < today())) return;
+  old.id = Date.now().toString(36) + 'k';
+  l.no = String(Math.max(0, ...LB.logs.map(x => num(x.no) || 0)) + 1);
+  LB.logs.push(old); LDONE.add(l.id);
+  setTimeout(() => toast(`${old.date} 로그 #${old.no}는 그대로 보관했습니다 · 지금 로그는 #${l.no}`), 50);
+}
+const lsave = () => { const l = L(); if (l) { lforkOld(l); l.u = Date.now(); } lstore(); lpaint(); };
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? null : n; };
 const mins = l => { const p = s => /^\d\d:\d\d$/.test(s || '') ? +s.slice(0, 2) * 60 + +s.slice(3) : null; const a = p(l.tin), b = p(l.tout); return a === null || b === null ? null : (b - a + 1440) % 1440; };
 const hasInc = l => l.inc && l.inc !== '없음';
@@ -870,7 +895,7 @@ $('l-q').addEventListener('input', () => lpaint());
 $('l-ord').addEventListener('change', () => { ordSave(); lpaint(); });
 $('l-list').addEventListener('click', e => { const v = e.target.closest('[data-pv]');
   if (v) { const id = v.dataset.pv, l = LB.logs.find(x => x.id === id); preview(`잠수 로그 #${l.no} · ${l.date || ''} ${l.site || ''}`.trim(), () => { const k = LB.cur; LB.cur = id; try { logReport(); } finally { LB.cur = k; } }, `잠수로그_${l.no || ''}_${l.date || today()}.pdf`, () => { lopen(id); scrollTo({top: $('l-form').offsetTop - 10}); }); return; }
-  const b = e.target.closest('button[data-id]'); if (b) { lopen(b.dataset.id); scrollTo({top: $('l-form').offsetTop - 10}); } });
+  const b = e.target.closest('button[data-id]'); if (b) { LKEEP.add(b.dataset.id); lopen(b.dataset.id); scrollTo({top: $('l-form').offsetTop - 10}); } });
 $('l-new').addEventListener('click', () => { lnew(); lstore(); lopen(LB.cur); toast('새 로그 #' + L().no + ' — 지난 로그의 잠수사·장소·장비를 미리 채웠습니다'); });
 const lhas = l => !!(l && (l.tin || l.tout || l.diver || l.buddy || l.maxd || l.site || l.sigD || l.sigB));
 $('l-orm').addEventListener('click', () => {
@@ -888,7 +913,7 @@ $('l-form').addEventListener('focusin', e => { if (e.target.dataset.k === 'date'
 $('l-form').addEventListener('change', e => {
   if (e.target.dataset.k !== 'date') return;
   const l = L(), nd = e.target.value, od = d0; d0 = nd;
-  if (!od || !nd || od === nd || !lhas(l)) return;
+  if (!od || !nd || od === nd || !lhas(l) || LDONE.has(l.id)) return;
   if (!confirm(`이 로그는 ${od} 기록입니다.\n날짜를 바꾸면 ${od} 기록이 사라집니다.\n\n[확인] ${nd} 새 로그로 따로 만들기 (권장)\n[취소] 이 로그의 날짜만 바꾸기`)) return;
   l.date = od; const c = JSON.parse(JSON.stringify(l));
   lnew(); const n = L(); Object.assign(n, c, {id: n.id, no: n.no, date: nd, sigD: '', sigB: '', u: Date.now()});
