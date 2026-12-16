@@ -274,6 +274,7 @@ input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);backg
       <button class="s pri" id="l-new" type="button">＋ 새 로그</button>
       <button class="s" id="l-orm" type="button">위험 관리 내용 가져오기</button>
     </div>
+    <input type="text" id="l-q" placeholder="🔍 날짜 · 지점 · 잠수사 이름으로 찾기" aria-label="로그 찾기" style="margin:4px 0 6px">
     <div id="l-list" class="llist"></div>
   </section>
   <div id="l-form"></div>
@@ -298,6 +299,7 @@ input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);backg
       <label class="f">월<select id="p-mon"></select></label>
       <label class="f">상태<select id="p-st"><option value="">전체</option><option value="no">미정산</option><option value="yes">정산 완료</option></select></label>
     </div>
+    <div id="p-fil" class="note" style="margin:0 0 6px"></div>
     <div id="p-list"></div>
     <p class="note">로그북의 잠수사 1·잠수사 2 이름과 날짜로 자동으로 만들어집니다. 같은 날 여러 번 잠수하면 하루 1건으로 묶입니다. 금액을 비워 두면 아래 단가로 계산합니다.</p>
   </section>
@@ -779,7 +781,8 @@ function lpaint() {
   const ys = yr.getFullYear() + '-' + String(yr.getMonth() + 1).padStart(2, '0') + '-' + String(yr.getDate()).padStart(2, '0');
   const n12 = all.filter(x => (x.date || '') >= ys).length;
   $('l-stats').innerHTML = `<div><b>${all.length}</b><span>총 잠수</span></div><div><b>${Math.floor(tot / 60)}h ${tot % 60}m</b><span>총 잠수 시간</span></div><div><b>${deep || '-'}${deep ? 'm' : ''}</b><span>최대 수심</span></div><div class="${n12 >= 12 ? 'act' : 'inact'}"><b>${n12}</b><span>최근 12개월 (활동 기준 12회)</span></div>`;
-  $('l-list').innerHTML = sorted().map(x => `<button type="button" data-id="${esc(x.id)}" class="${x.id === LB.cur ? 'on' : ''}"><span class="n">#${esc(x.no)}</span><span>${esc(x.date)} ${esc(x.site || '지점 미입력')}${hasInc(x) ? ' <span class="bad">· 사고</span>' : ''}</span><span class="x">${x.maxd ? esc(x.maxd) + 'm' : '-'} · ${mins(x) ?? '-'}분</span></button>`).join('');
+  const q = ($('l-q').value || '').trim().toLowerCase();
+  $('l-list').innerHTML = sorted().filter(x => !q || [x.no, x.date, x.site, x.proj, x.diver, x.buddy, x.sup].join(' ').toLowerCase().includes(q)).map(x => `<button type="button" data-id="${esc(x.id)}" class="${x.id === LB.cur ? 'on' : ''}"><span class="n">#${esc(x.no)}</span><span>${esc(x.date)} ${esc(x.site || '지점 미입력')}${hasInc(x) ? ' <span class="bad">· 사고</span>' : ''}</span><span class="x">${x.maxd ? esc(x.maxd) + 'm' : '-'} · ${mins(x) ?? '-'}분</span></button>`).join('');
   const used = num(l.pst) !== null && num(l.pend) !== null ? num(l.pst) - num(l.pend) : null;
   $('l-calc').innerHTML = `잠수 시간 (수면~수면) <b>${m === null ? '입수·출수 시각 입력' : m + '분'}</b>`;
   $('l-gas').innerHTML = `기체 사용 <b>${used === null ? '-' : used + ' bar'}</b>${used !== null && num(l.cyl) ? ` · 약 <b>${Math.round(used * num(l.cyl))} L</b>` : ''}${used !== null && num(l.cyl) && m && num(l.avgd) ? ` · 표면 소모율 약 <b>${(used * num(l.cyl) / m / (num(l.avgd) / 10 + 1)).toFixed(1)} L/분</b>` : ''}`;
@@ -803,12 +806,30 @@ $('l-gpsb').addEventListener('click', () => {
 });
 const sizeD = pad('lsigD', 'sigD', L, lsave), sizeB = pad('lsigB', 'sigB', L, lsave);
 const lopen = id => { LB.cur = id; lstore(); lfill(); lpaint(); sizeD(); sizeB(); };
+$('l-q').addEventListener('input', () => lpaint());
 $('l-list').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) { lopen(b.dataset.id); scrollTo({top: $('l-form').offsetTop - 10}); } });
 $('l-new').addEventListener('click', () => { lnew(); lstore(); lopen(LB.cur); toast('새 로그 #' + L().no + ' — 지난 로그의 잠수사·장소·장비를 미리 채웠습니다'); });
+const lhas = l => !!(l && (l.tin || l.tout || l.diver || l.buddy || l.maxd || l.site || l.sigD || l.sigB));
 $('l-orm').addEventListener('click', () => {
-  const l = L(), m = S.meta, map = {site: m.site, date: m.date, sup: m.lead, org: m.org, proj: m.project};
-  let n = 0; for (const k in map) if (map[k]) { l[k] = map[k]; n++; }
-  lfill(); lsave(); toast(n ? '위험 관리의 날짜·장소·책임자를 가져왔습니다' : '위험 관리에 입력된 내용이 없습니다');
+  const m = S.meta, map = {site: m.site, date: m.date, sup: m.lead, org: m.org, proj: m.project};
+  // the open log belongs to another day: keep it and fill a new log instead
+  let fresh = false; const cur = L();
+  if (lhas(cur) && cur.date && m.date && cur.date !== m.date) { lnew(); fresh = true; }
+  const l = L(); let n = 0; for (const k in map) if (map[k]) { l[k] = map[k]; n++; }
+  if (fresh) { lstore(); lopen(LB.cur); }
+  lfill(); lsave(); toast(!n ? '위험 관리에 입력된 내용이 없습니다' : fresh ? `새 로그 #${l.no}를 만들어 위험 관리 내용을 넣었습니다 (${cur.date} 로그는 그대로 보존)` : '위험 관리의 날짜·장소·책임자를 가져왔습니다');
+});
+// changing the date of a filled-in log: offer a new log so the earlier day's record is kept
+let d0 = null;
+$('l-form').addEventListener('focusin', e => { if (e.target.dataset.k === 'date') d0 = L().date; });
+$('l-form').addEventListener('change', e => {
+  if (e.target.dataset.k !== 'date') return;
+  const l = L(), nd = e.target.value, od = d0; d0 = nd;
+  if (!od || !nd || od === nd || !lhas(l)) return;
+  if (!confirm(`이 로그는 ${od} 기록입니다.\n날짜를 바꾸면 ${od} 기록이 사라집니다.\n\n[확인] ${nd} 새 로그로 따로 만들기 (권장)\n[취소] 이 로그의 날짜만 바꾸기`)) return;
+  l.date = od; const c = JSON.parse(JSON.stringify(l));
+  lnew(); const n = L(); Object.assign(n, c, {id: n.id, no: n.no, date: nd, sigD: '', sigB: '', u: Date.now()});
+  lstore(); lopen(n.id); toast(`새 로그 #${n.no} (${nd})를 만들었습니다. ${od} 로그는 그대로 있습니다`);
 });
 $('l-del').addEventListener('click', () => {
   const b = $('l-del');
@@ -907,6 +928,16 @@ function pentries() {
     if (!map.has(key)) map.set(key, {key, date: l.date, who, roles: new Set(), sites: new Set(), dives: 0, min: 0});
     const e = map.get(key); e.roles.add(role); if (l.site) e.sites.add(l.site); e.dives++; e.min += mins(l) || 0;
   }
+  // every entry is also kept in the pay store, so a record stays even if its log is later edited or deleted
+  let dirty = false;
+  for (const e of map.values()) {
+    const it = PY.items[e.key] || (PY.items[e.key] = {}), snap = {date: e.date, who: e.who, roles: [...e.roles], sites: [...e.sites], dives: e.dives, min: e.min};
+    if (JSON.stringify(it.snap) !== JSON.stringify(snap)) { it.snap = snap; dirty = true; }
+  }
+  for (const [key, it] of Object.entries(PY.items)) if (!map.has(key) && it.snap) {
+    const sn = it.snap; map.set(key, {key, date: sn.date, who: sn.who, roles: new Set(sn.roles), sites: new Set(sn.sites), dives: sn.dives, min: sn.min, gone: true});
+  }
+  if (dirty) pstore();
   return [...map.values()].map(e => {
     const it = PY.items[e.key] || {}, r = PY.rates[e.who] || {};
     const auto = (num(r.amt) || 0) * (r.unit === 'dive' ? e.dives : 1);
@@ -919,13 +950,15 @@ function ppaint() {
   const es = pentries();
   popts($('p-who'), [...new Set(es.map(e => e.who))].sort(), '전체', $('p-who').value);
   popts($('p-mon'), [...new Set(es.map(e => e.date.slice(0, 7)))].sort().reverse(), '전체', $('p-mon').value);
+  const act = [$('p-who').value, $('p-mon').value, $('p-st').value && $('p-st').selectedOptions[0].text].filter(Boolean);
+  $('p-fil').innerHTML = act.length ? `보는 조건: <b>${esc(act.join(' · '))}</b> (전체 ${es.length}건 중 일부) <button type="button" class="s" id="p-all" style="margin-left:6px">전체 기간·전체 보기</button>` : `전체 기간의 기록 ${es.length}건을 모두 보고 있습니다`;
   const fs = pfilter(es), un = fs.filter(e => !e.paid), pd = fs.filter(e => e.paid), sum = a => a.reduce((t, e) => t + e.amt, 0);
   $('p-stats').innerHTML = `<div class="inact"><b>${won(sum(un))}</b><span>미정산 ${un.length}건</span></div><div class="act"><b>${won(sum(pd))}</b><span>정산 완료 ${pd.length}건</span></div><div><b>${won(sum(fs))}</b><span>합계 ${fs.length}건</span></div>`;
   $('p-list').innerHTML = fs.length ? fs.map(e => `<div class="pay" data-key="${esc(e.key)}">
-    <div class="top"><b>${esc(e.date)} · ${esc(e.who)}</b><span>${[...e.roles].join('·')} · ${esc([...e.sites].join(', ') || '지점 미입력')} · 잠수 ${e.dives}회${e.min ? ' · ' + e.min + '분' : ''}</span></div>
+    <div class="top"><b>${esc(e.date)} · ${esc(e.who)}</b>${e.gone ? '<span style="color:var(--r);font-weight:700">로그 없음 · 기록 보존</span>' : ''}<span>${[...e.roles].join('·')} · ${esc([...e.sites].join(', ') || '지점 미입력')} · 잠수 ${e.dives}회${e.min ? ' · ' + e.min + '분' : ''}</span></div>
     <div class="row"><span class="amt"><input type="number" inputmode="numeric" min="0" step="1000" data-f="amt" value="${e.it.amt ?? ''}" placeholder="${e.auto ? e.auto.toLocaleString('ko-KR') : '금액'}" aria-label="${esc(e.who)} ${esc(e.date)} 금액"><span>원</span></span>
     <button type="button" class="st${e.paid ? ' on' : ''}" data-f="paid">${e.paid ? '✓ 정산 완료' : '미정산'}</button>
-    ${e.paid ? `<label class="f" style="display:flex;align-items:center;gap:6px;flex:0 1 210px">정산일<input type="date" class="pd" data-f="paidAt" value="${esc(e.it.paidAt || '')}"></label>` : ''}</div></div>`).join('') : '<p class="note">조건에 맞는 기록이 없습니다. 로그북에 잠수사 이름과 날짜를 입력하면 자동으로 생깁니다.</p>';
+    ${e.paid ? `<label class="f" style="display:flex;align-items:center;gap:6px;flex:0 1 210px">정산일<input type="date" class="pd" data-f="paidAt" value="${esc(e.it.paidAt || '')}"></label>` : ''}${e.gone ? '<button type="button" class="s" data-f="rm" style="min-height:44px">기록 삭제</button>' : ''}</div></div>`).join('') : '<p class="note">조건에 맞는 기록이 없습니다. 로그북에 잠수사 이름과 날짜를 입력하면 자동으로 생깁니다.</p>';
   const all = es.filter(e => !e.paid);
   $('pb-n').textContent = all.length; $('pb-c').textContent = won(all.reduce((t, e) => t + e.amt, 0));
   const names = [...new Set([...es.map(e => e.who), ...Object.keys(PY.rates)])].sort();
@@ -933,6 +966,8 @@ function ppaint() {
 }
 const pit = key => PY.items[key] || (PY.items[key] = {});
 $('p-list').addEventListener('click', e => {
+  const rm = e.target.closest('[data-f="rm"]');
+  if (rm) { if (!rm.dataset.sure) { rm.dataset.sure = 1; rm.textContent = '정말 삭제'; return; } delete PY.items[rm.closest('.pay').dataset.key]; pstore(); ppaint(); toast('급여 기록을 삭제했습니다'); return; }
   const b = e.target.closest('[data-f="paid"]'); if (!b) return;
   const it = pit(b.closest('.pay').dataset.key); it.paid = !it.paid;
   if (it.paid && !it.paidAt) it.paidAt = today(); if (!it.paid) delete it.paidAt;
@@ -953,6 +988,7 @@ $('p-rates').addEventListener('change', e => {
   r[k] = k === 'amt' ? num(e.target.value) : e.target.value; pstore(); ppaint();
 });
 ['p-who', 'p-mon', 'p-st'].forEach(id => $(id).addEventListener('change', ppaint));
+$('p-fil').addEventListener('click', e => { if (e.target.id !== 'p-all') return; $('p-who').value = $('p-mon').value = $('p-st').value = ''; ppaint(); });
 $('p-add').addEventListener('click', () => {
   const n = $('p-addn').value.trim(); if (!n) { toast('잠수사 이름을 입력하세요'); return; }
   const r = PY.rates[n] || (PY.rates[n] = {}); r.amt = num($('p-adda').value); if (!r.unit) r.unit = 'day';
