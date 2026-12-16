@@ -202,6 +202,8 @@ a.s{font-size:14px;padding:0 12px;border-radius:8px;border:1px solid var(--line)
 .pay .pd{flex:0 1 160px;margin:0}
 .rate{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
 .rate:first-child{border-top:0}
+.rate .acct{display:flex;gap:8px;flex:1 1 100%}.rate .acct input{margin:0;text-align:left}.rate .acct input:first-child{flex:0 0 34%}
+.s.cp{min-height:44px;font-weight:700;color:light-dark(var(--sea),#7cc4ff);border-color:light-dark(var(--sea),#7cc4ff)}.rate .s.cp{flex:1 1 100%}
 .sale .row span.v{flex:1 1 90px;font-size:14px;color:var(--mute)}.sale .row span.v b{display:block;font-size:16px;color:var(--ink)}.sale .row span.v b.m{color:var(--r)}.sale .row span.v b.p{color:var(--g)}
 .rate b{flex:1 1 90px}.rate input{flex:1 1 120px;margin:0;text-align:right}.rate select{flex:0 0 96px;margin:0}
 input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px;min-height:44px}
@@ -337,8 +339,9 @@ input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);backg
   <section>
     <h2>잠수사별 단가</h2>
     <div id="p-rates"></div>
+    <datalist id="banks"><option value="국민"><option value="신한"><option value="우리"><option value="하나"><option value="농협"><option value="기업"><option value="SC제일"><option value="씨티"><option value="카카오뱅크"><option value="토스뱅크"><option value="케이뱅크"><option value="새마을금고"><option value="신협"><option value="우체국"><option value="수협"><option value="부산"><option value="경남"><option value="대구"><option value="광주"><option value="전북"><option value="제주"><option value="산업"></datalist>
     <div class="rate"><input type="text" id="p-addn" placeholder="잠수사 이름" aria-label="추가할 잠수사 이름" style="flex:1 1 110px;margin:0"><input type="number" inputmode="numeric" min="0" step="1000" id="p-adda" placeholder="단가 (원)" aria-label="추가할 잠수사 단가"><button class="s pri" id="p-add" type="button" style="min-height:44px">＋ 추가</button></div>
-    <p class="note">일당: 잠수한 날마다 1회 지급 · 회당: 그날 잠수 횟수만큼 지급. 로그북에 아직 없는 잠수사도 미리 추가해 둘 수 있습니다. 로그북에 같은 이름을 쓰면 그 단가로 계산됩니다.</p>
+    <p class="note">일당: 잠수한 날마다 1회 지급 · 회당: 그날 잠수 횟수만큼 지급. 로그북에 아직 없는 잠수사도 미리 추가해 둘 수 있습니다. 로그북에 같은 이름을 쓰면 그 단가로 계산됩니다. 은행·계좌번호를 넣으면 「📋 계좌 복사」 버튼이 생깁니다 — 누른 뒤 은행 앱의 받는 계좌에 붙여 넣으세요. 계좌는 이 휴대폰과 급여 백업 파일에만 저장됩니다.</p>
   </section>
   <section>
     <h2>내보내기 · 백업</h2>
@@ -1109,12 +1112,14 @@ function ppaint() {
   $('p-list').innerHTML = fs.length ? fs.map(e => { const mo = e.date.slice(0, 7), ms = fs.filter(x => x.date.startsWith(mo)), head = mo !== pm ? `<div class="mh"><span>${esc(mo)}</span><span>미정산 ${won(ms.filter(x => !x.paid).reduce((t, x) => t + x.amt, 0))} · 합계 ${won(ms.reduce((t, x) => t + x.amt, 0))}</span></div>` : ''; pm = mo; return head + `<div class="pay" data-key="${esc(e.key)}">
     <div class="top"><b>${esc(e.date)} · ${esc(e.who)}</b>${e.gone ? '<span style="color:var(--r);font-weight:700">로그 없음 · 기록 보존</span>' : ''}<span>${[...e.roles].join('·')} · ${esc([...e.sites].join(', ') || '지점 미입력')} · 잠수 ${e.dives}회${e.min ? ' · ' + e.min + '분' : ''}</span></div>
     <div class="row"><span class="amt"><input type="number" inputmode="numeric" min="0" step="1000" data-f="amt" value="${e.it.amt ?? ''}" placeholder="${e.auto ? e.auto.toLocaleString('ko-KR') : '금액'}" aria-label="${esc(e.who)} ${esc(e.date)} 금액"><span>원</span></span>
-    <button type="button" class="st${e.paid ? ' on' : ''}" data-f="paid">${e.paid ? '✓ 정산 완료' : '미정산'}</button>
+    ${!e.paid && PY.rates[e.who]?.acct ? `<button type="button" class="s cp" data-cp="${esc(e.who)}" data-amt="${e.amt}">📋 계좌 복사</button>` : ''}<button type="button" class="st${e.paid ? ' on' : ''}" data-f="paid">${e.paid ? '✓ 정산 완료' : '미정산'}</button>
     ${e.paid ? `<label class="f" style="display:flex;align-items:center;gap:6px;flex:0 1 210px">정산일<input type="date" class="pd" data-f="paidAt" value="${esc(e.it.paidAt || '')}"></label>` : ''}${e.gone ? '<button type="button" class="s" data-f="rm" style="min-height:44px">기록 삭제</button>' : ''}</div></div>`; }).join('') : '<p class="note">조건에 맞는 기록이 없습니다. 로그북에 잠수사 이름과 날짜를 입력하면 자동으로 생깁니다.</p>';
   const all = es.filter(e => !e.paid);
   $('pb-n').textContent = all.length; $('pb-c').textContent = won(all.reduce((t, e) => t + e.amt, 0));
   const names = [...new Set([...es.map(e => e.who), ...Object.keys(PY.rates)])].sort();
-  $('p-rates').innerHTML = names.length ? names.map(n => { const r = PY.rates[n] || {}; return `<div class="rate" data-who="${esc(n)}"><b>${esc(n)}</b><input type="number" inputmode="numeric" min="0" step="1000" data-r="amt" value="${r.amt ?? ''}" placeholder="단가 (원)" aria-label="${esc(n)} 단가"><select data-r="unit" aria-label="${esc(n)} 지급 기준"><option value="day"${r.unit !== 'dive' ? ' selected' : ''}>일당</option><option value="dive"${r.unit === 'dive' ? ' selected' : ''}>회당</option></select></div>`; }).join('') : '<p class="note">로그북에 잠수사 이름을 입력하거나 아래에서 추가하면 여기에 나타납니다.</p>';
+  $('p-rates').innerHTML = names.length ? names.map(n => { const r = PY.rates[n] || {}; return `<div class="rate" data-who="${esc(n)}"><b>${esc(n)}</b><input type="number" inputmode="numeric" min="0" step="1000" data-r="amt" value="${r.amt ?? ''}" placeholder="단가 (원)" aria-label="${esc(n)} 단가"><select data-r="unit" aria-label="${esc(n)} 지급 기준"><option value="day"${r.unit !== 'dive' ? ' selected' : ''}>일당</option><option value="dive"${r.unit === 'dive' ? ' selected' : ''}>회당</option></select>
+    <div class="acct"><input type="text" data-r="bank" value="${esc(r.bank || '')}" placeholder="은행" aria-label="${esc(n)} 은행" list="banks"><input type="text" inputmode="numeric" data-r="acct" value="${esc(r.acct || '')}" placeholder="계좌번호" aria-label="${esc(n)} 계좌번호"></div>
+    ${(() => { const u = es.filter(e => e.who === n && !e.paid), t = u.reduce((a, e) => a + e.amt, 0); return r.acct ? `<button type="button" class="s cp" data-cp="${esc(n)}" data-amt="${t}">📋 계좌 복사${u.length ? ` · 미정산 ${u.length}건 ${won(t)}` : ''}</button>` : ''; })()}</div>`; }).join('') : '<p class="note">로그북에 잠수사 이름을 입력하거나 아래에서 추가하면 여기에 나타납니다.</p>';
   spaint(es);
 }
 // revenue: one entry per day per survey company, from the risk forms (해양조사 업체 + 날짜)
@@ -1160,6 +1165,18 @@ $('s-orgs').addEventListener('change', e => {
   if (v === null) delete PY.orgs[o]; else PY.orgs[o] = v; pstore(); ppaint(); toast(o + ' 단가를 저장했습니다');
 });
 const pit = key => PY.items[key] || (PY.items[key] = {});
+// copy "은행 계좌번호" so it can be pasted into a bank app; the amount is shown in the message
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+  const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); return ok;
+}
+document.getElementById('v-pay').addEventListener('click', async e => {
+  const b = e.target.closest('[data-cp]'); if (!b) return;
+  const n = b.dataset.cp, r = PY.rates[n] || {}, amt = +b.dataset.amt || 0, t = `${r.bank ? r.bank + ' ' : ''}${r.acct} ${n}`;
+  const ok = await copyText(`${r.bank ? r.bank + ' ' : ''}${r.acct}`);
+  toast(ok ? `복사됨: ${t}${amt ? ' · 보낼 금액 ' + won(amt) : ''} — 은행 앱에서 붙여넣기` : `복사가 안 됐습니다. ${t}${amt ? ' · ' + won(amt) : ''}`);
+});
 $('p-list').addEventListener('click', e => {
   const rm = e.target.closest('[data-f="rm"]');
   if (rm) { if (!rm.dataset.sure) { rm.dataset.sure = 1; rm.textContent = '정말 삭제'; return; } delete PY.items[rm.closest('.pay').dataset.key]; pstore(); ppaint(); toast('급여 기록을 삭제했습니다'); return; }
@@ -1176,12 +1193,16 @@ $('p-list').addEventListener('change', e => {
 });
 // keep typing saved even before the field loses focus
 $('p-list').addEventListener('input', e => { if (e.target.dataset.f !== 'amt') return; const it = pit(e.target.closest('.pay').dataset.key), v = e.target.value.trim(); if (v === '') delete it.amt; else it.amt = num(v); pstore(); });
-$('p-rates').addEventListener('input', e => { if (e.target.dataset.r !== 'amt') return; const who = e.target.closest('.rate').dataset.who; (PY.rates[who] || (PY.rates[who] = {})).amt = num(e.target.value); pstore(); });
+$('p-rates').addEventListener('input', e => { const k = e.target.dataset.r; if (k === 'bank' || k === 'acct') { const who = e.target.closest('.rate').dataset.who; (PY.rates[who] || (PY.rates[who] = {}))[k] = e.target.value.trim(); pstore(); return; } if (k !== 'amt') return; const who = e.target.closest('.rate').dataset.who; (PY.rates[who] || (PY.rates[who] = {})).amt = num(e.target.value); pstore(); });
 $('p-rates').addEventListener('change', e => {
   const k = e.target.dataset.r; if (!k) return;
   const who = e.target.closest('.rate').dataset.who, r = PY.rates[who] || (PY.rates[who] = {});
-  r[k] = k === 'amt' ? num(e.target.value) : e.target.value; pstore(); ppaint();
+  r[k] = k === 'amt' ? num(e.target.value) : e.target.value.trim(); pstore();
+  if (k === 'bank' || k === 'acct') { prDirty = true; return; } ppaint();
 });
+// bank/account edits repaint only after leaving the rate list, so moving between the two boxes keeps focus
+let prDirty = false;
+$('p-rates').addEventListener('focusout', () => setTimeout(() => { if (prDirty && !$('p-rates').contains(document.activeElement)) { prDirty = false; ppaint(); } }, 0));
 ['p-who', 'p-mon', 'p-st'].forEach(id => $(id).addEventListener('change', ppaint));
 $('p-ord').addEventListener('change', () => { ordSave(); ppaint(); });
 $('p-fil').addEventListener('click', e => { if (e.target.id !== 'p-all') return; $('p-who').value = $('p-mon').value = $('p-st').value = ''; ppaint(); });
