@@ -47,7 +47,11 @@ details li{padding:6px 0;border-top:1px dashed var(--line)}
 .warn{margin-top:10px;padding:10px 12px;border-radius:10px;background:light-dark(#fde8ea,#3a1218);color:light-dark(#8a1020,#ffb3bd);font-size:14px;display:none}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 .sigbox{position:relative;margin-top:6px}
-canvas.sig{width:100%;height:150px;background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none;display:block}
+canvas.sig{width:100%;height:170px;border:1px solid var(--line);border-radius:10px;touch-action:none;display:block;cursor:crosshair;
+  background:#fffdf7 linear-gradient(#fffdf7,#fffdf7) no-repeat;
+  background-image:linear-gradient(to right,transparent 16px,#c9cfdb 16px,#c9cfdb calc(100% - 16px),transparent calc(100% - 16px));background-size:100% 1px;background-position:0 72%;background-repeat:no-repeat}
+.sigbox::before{content:"✕";position:absolute;left:18px;top:calc(72% - 22px);color:#9aa5b8;font-size:14px;pointer-events:none}
+.sigbox::after{content:"이 선 위에 서명하세요";position:absolute;left:50%;bottom:10px;transform:translateX(-50%);color:#a7b0c0;font-size:12px;pointer-events:none}
 .sigbox button{position:absolute;right:8px;top:8px}
 button.s{font:inherit;font-size:14px;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;z-index:5}
@@ -117,7 +121,7 @@ select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--
 #rep .c{display:flex;gap:6px}
 #rep .tot{display:flex;align-items:center;gap:12px;color:#fff;padding:8px 12px;margin-top:6px;border-radius:6px}
 #rep .tot b{font-size:26px}
-#rep img{height:60px}
+#rep img{height:64px;vertical-align:middle}
 #rep .cols{font-size:14px;gap:6px 16px}
 #rep .c{align-items:center}
 #rep .bx{width:22px;height:22px;border:2px solid #0a3d62;border-radius:4px;display:inline-grid;place-items:center;font-size:17px;font-weight:700;line-height:1;flex:none}
@@ -224,7 +228,7 @@ input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);backg
     <h2>작업 정보</h2>
     <div class="grid">
       <label class="f">작업명 / 조사 대상<input type="text" id="m-project" placeholder="예: 미확인 수중 물체"></label>
-      <label class="f">잠수 회사 / 기관<input type="text" id="m-org"></label>
+      <label class="f">잠수 회사 (고정)<input type="text" id="m-org" value="유에스오코리아" readonly style="opacity:.8"></label>
       <label class="f">현장 책임자<input type="text" id="m-lead"></label>
       <label class="f">잠수 위치<input type="text" id="m-site"></label>
       <label class="f">날짜<input type="date" id="m-date"></label>
@@ -346,7 +350,7 @@ input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);backg
 
 <div class="bar" id="bar-log" hidden>
   <div class="pill"><div class="dot" id="lb-no" style="background:var(--sea)">1</div><div><b id="lb-t">로그</b><br><span id="lb-c" style="color:var(--mute)"></span></div></div>
-  <button class="sv" data-save type="button">저장</button>
+  <button class="sv" id="l-finish" type="button">저장하기</button>
   <button class="go" id="l-open" type="button">카톡 공유</button>
 </div>
 
@@ -457,7 +461,8 @@ const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAADwCAYAAAA+VemS
 const LVC = ['#1f9d55','#5cb85c','#e8a317','#ef7d1a','#d62839','#9b1020'];
 const META = ['project','org','lead','site','date'];
 
-const blank = () => ({id: Date.now().toString(36), meta:{date: today()}, pre:{}, post:{}, gar:{}, memo:'', signer:'', signDate: today(), sig:''});
+const ORG = '유에스오코리아';
+const blank = () => ({id: Date.now().toString(36), meta:{date: today(), org: ORG}, pre:{}, post:{}, gar:{}, memo:'', signer:'', signDate: today(), sig:''});
 let seed = {};
 try { seed = JSON.parse($('seed').textContent || '{}'); } catch (e) {}
 const keyOf = id => 'dive-orm:' + id;
@@ -484,6 +489,7 @@ try {
   S = !want && seed.id && (!loc || (seed.u || 0) > (loc.u || 0)) ? seed : loc;
 } catch (e) { S = seed.id ? seed : null; }
 if (!S) S = blank();
+S.meta.org = ORG;
 
 let tmr;
 const save = (touch = true) => { if (touch) { forkOld(); S.u = Date.now(); } clearTimeout(tmr); tmr = setTimeout(() => { try { localStorage.setItem(keyOf(S.id), JSON.stringify(S)); localStorage.setItem('dive-orm:last', keyOf(S.id)); } catch (e) {} }, 250); };
@@ -566,21 +572,59 @@ function fields() {
 }
 
 // signature pads
+// fountain-pen signature: ink line thins when the finger moves fast and thickens when slow,
+// with an angled nib (thick on down-strokes, fine on cross-strokes), smoothed through curve midpoints
 function pad(id, key, obj = () => S, store = () => save()) {
-  const cv = $(id), cx = cv.getContext('2d');
+  const cv = $(id), cx = cv.getContext('2d'), INK = '#1b2350', NIB = -Math.PI / 4;
+  let W = 0, H = 0;
   const size = () => {
-    const r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
-    if (!w) return;
+    const r = Math.max(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+    if (!w) return; W = w; H = h;
     cv.width = w * r; cv.height = h * r; cx.setTransform(r, 0, 0, r, 0, 0);
-    cx.lineWidth = 2.4; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#111';
+    cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = cx.fillStyle = INK;
     const src = obj()[key];
     if (src) { const im = new Image(); im.onload = () => cx.drawImage(im, 0, 0, w, h); im.src = src; }
   };
-  let drawing = false;
-  const pt = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-  cv.addEventListener('pointerdown', e => { drawing = true; cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + .1, y + .1); cx.stroke(); });
-  cv.addEventListener('pointermove', e => { if (!drawing) return; const [x, y] = pt(e); cx.lineTo(x, y); cx.stroke(); });
-  const end = () => { if (!drawing) return; drawing = false; obj()[key] = cv.toDataURL('image/png'); store(); };
+  let pts = [], wPrev = 0, drawing = false, any = false;
+  const base = () => Math.max(1.6, Math.min(3.2, W / 150));
+  const pt = e => { const b = cv.getBoundingClientRect(); return {x: e.clientX - b.left, y: e.clientY - b.top, t: e.timeStamp || performance.now(), p: e.pressure}; };
+  const widthAt = (a, b) => {
+    const d = Math.hypot(b.x - a.x, b.y - a.y), v = d / Math.max(1, b.t - a.t);           // px per ms
+    const ang = Math.atan2(b.y - a.y, b.x - a.x), nib = 0.45 + 0.75 * Math.abs(Math.sin(ang - NIB));
+    const pr = b.p && b.p !== 0.5 ? 0.7 + b.p * 0.6 : 1;                                   // real pressure (Apple Pencil)
+    const w = base() * nib * pr * Math.max(0.42, Math.min(1.35, 1.35 - v * 0.55));
+    return wPrev ? wPrev + (w - wPrev) * 0.35 : w;                                          // ease so the line never jumps
+  };
+  const seg = (p0, p1, p2, w0, w1) => {
+    // quadratic curve from mid(p0,p1) to mid(p1,p2), drawn in short steps so the width can change smoothly
+    const m0 = {x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2}, m1 = {x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2};
+    const n = Math.max(2, Math.ceil(Math.hypot(m1.x - m0.x, m1.y - m0.y) / 1.5));
+    let px = m0.x, py = m0.y;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, u = 1 - t, x = u * u * m0.x + 2 * u * t * p1.x + t * t * m1.x, y = u * u * m0.y + 2 * u * t * p1.y + t * t * m1.y;
+      cx.lineWidth = w0 + (w1 - w0) * t; cx.beginPath(); cx.moveTo(px, py); cx.lineTo(x, y); cx.stroke(); px = x; py = y;
+    }
+  };
+  const add = q => {
+    const last = pts[pts.length - 1]; if (last && Math.hypot(q.x - last.x, q.y - last.y) < 0.8) return;
+    pts.push(q);
+    if (pts.length >= 3) { const [p0, p1, p2] = pts.slice(-3), w1 = widthAt(p1, p2); seg(p0, p1, p2, wPrev || w1, w1); wPrev = w1; }
+  };
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault(); drawing = true; any = true; cv.setPointerCapture(e.pointerId);
+    const q = pt(e); pts = [q, q]; wPrev = base() * 0.9;
+    cx.beginPath(); cx.arc(q.x, q.y, wPrev / 2, 0, Math.PI * 2); cx.fill();                  // ink dot where the pen lands
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!drawing) return; e.preventDefault();
+    for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) add(pt(ev));
+  });
+  const end = e => {
+    if (!drawing) return; drawing = false;
+    if (pts.length >= 2) { const q = pts[pts.length - 1]; add({...q, x: q.x + 0.01, y: q.y + 0.01, t: q.t + 16}); }
+    pts = []; wPrev = 0;
+    obj()[key] = cv.toDataURL('image/png'); store();
+  };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   $(id + '-clear').addEventListener('click', () => { obj()[key] = ''; cx.clearRect(0, 0, cv.width, cv.height); store(); });
   const ro = new ResizeObserver(size); ro.observe(cv);
@@ -864,7 +908,7 @@ function lpaint() {
   $('l-stats').innerHTML = `<div><b>${all.length}</b><span>총 잠수</span></div><div><b>${Math.floor(tot / 60)}h ${tot % 60}m</b><span>총 잠수 시간</span></div><div><b>${deep || '-'}${deep ? 'm' : ''}</b><span>최대 수심</span></div><div class="${n12 >= 12 ? 'act' : 'inact'}"><b>${n12}</b><span>최근 12개월 (활동 기준 12회)</span></div>`;
   const q = ($('l-q').value || '').trim().toLowerCase();
   const la = $('l-ord').value !== 'new';
-  const lq = [...LB.logs].sort((a, b) => ((a.date || '').localeCompare(b.date || '') || (num(a.no) || 0) - (num(b.no) || 0)) * (la ? 1 : -1)).filter(x => !q || [x.no, x.date, x.site, x.proj, x.diver, x.buddy, x.sup].join(' ').toLowerCase().includes(q));
+  const lq = LB.logs.filter(x => lhas(x) || x.id === LB.cur).sort((a, b) => ((a.date || '').localeCompare(b.date || '') || (num(a.no) || 0) - (num(b.no) || 0)) * (la ? 1 : -1)).filter(x => !q || [x.no, x.date, x.site, x.proj, x.diver, x.buddy, x.sup].join(' ').toLowerCase().includes(q));
   let lm = '';
   $('l-list').innerHTML = lq.map(x => { const mo = (x.date || '날짜 없음').slice(0, 7), head = mo !== lm ? `<div class="mh"><span>${esc(mo)}</span><span>${lq.filter(y => (y.date || '날짜 없음').slice(0, 7) === mo).length}회</span></div>` : ''; lm = mo;
     return head + `<div class="lr"><button type="button" data-id="${esc(x.id)}" class="${x.id === LB.cur ? 'on' : ''}"><span class="n">#${esc(x.no)}</span><span>${esc(x.date)} ${esc(x.site || '지점 미입력')}${hasInc(x) ? ' <span class="bad">· 사고</span>' : ''}<small style="display:block;color:var(--mute);font-size:13px">${esc([x.diver, x.buddy].filter(Boolean).join(' · ') || '잠수사 미입력')}</small></span><span class="x">${x.maxd ? esc(x.maxd) + 'm' : '-'} · ${mins(x) ?? '-'}분</span></button><button type="button" class="pv" data-pv="${esc(x.id)}" aria-label="#${esc(x.no)} PDF 보기">📄 보기</button></div>`; }).join('') || '<p class="note">찾는 로그가 없습니다.</p>';
@@ -961,7 +1005,12 @@ function logBody(l, withTitle) {
     + `<div class="k"><h4>로그북 서명</h4><table style="margin-top:4px;table-layout:fixed"><colgroup><col style="width:128px"><col><col style="width:128px"><col></colgroup><tr><th>잠수사 1</th><td>${esc(l.diver)} ${l.sigD ? `<img src="${l.sigD}" alt="">` : ''}</td><th>잠수사 2</th><td>${esc(l.buddy)} ${l.sigB ? `<img src="${l.sigB}" alt="">` : ''}</td></tr></table></div>`;
 }
 // logs attached under the risk form: same date as the form, else the open log
-const ormLogs = () => { const d = S.meta.date, same = d ? sorted().reverse().filter(x => x.date === d) : []; return same.length ? same : [L()].filter(Boolean); };
+// logs printed under a risk form: the logs made from it, else same-day logs not tied to another form
+const ormLogs = () => {
+  const linked = LB.logs.filter(x => x.orm === S.id); if (linked.length) return linked;
+  const d = S.meta.date, free = x => !x.orm && lhas(x), same = d ? sorted().reverse().filter(x => x.date === d && free(x)) : [];
+  return same.length ? same : [L()].filter(x => x && free(x));
+};
 function paintOrmLogs() {
   const box = $('o-logs'); if (!box) return;
   box.innerHTML = ormLogs().map(l => { const m = mins(l); return `<div class="olog"><span class="n">#${esc(l.no)}</span><span class="t">${esc(l.date)} ${esc(l.site || '지점 미입력')}<small>${l.maxd ? esc(l.maxd) + 'm' : '수심 -'} · ${m === null ? '-' : m + '분'} · 잠수사 1 ${esc(l.diver || '-')}${l.sigD ? ' ✓' : ''} · 잠수사 2 ${esc(l.buddy || '-')}${l.sigB ? ' ✓' : ''}</small></span></div>`; }).join('');
@@ -1129,7 +1178,39 @@ function view() {
   }
   if (t === 'orm') { paintOrmLogs(); paintHist(); }
   if (t === 'pay') ppaint();
+  if (t === 'log') syncFromOrm();
 }
+// 2. 로그북 메뉴: the risk form's date · site · supervisor · company · project go into its own log
+function syncFromOrm() {
+  if (!used(S)) return;
+  let l = LB.logs.find(x => x.orm === S.id), made = false;
+  if (!l) { const cur = L(); if (cur && !lhas(cur) && !cur.orm) l = cur; else { lnew(); l = L(); made = true; } l.orm = S.id; }
+  const m = S.meta, map = {date: m.date, site: m.site, sup: m.lead, org: ORG, proj: m.project};
+  let ch = false; for (const k in map) if (map[k] && l[k] !== map[k]) { l[k] = map[k]; ch = true; }
+  const moved = LB.cur !== l.id; LB.cur = l.id;
+  if (ch || moved || made) { l.u = Date.now(); lstore(); lopen(l.id); toast(`위험 관리 내용(${m.date || ''} ${m.site || ''})을 로그 #${l.no}에 넣었습니다`); }
+}
+// 3–6. 저장하기: keep the risk form and its log in the history, add pay rows, then start both blank
+function finish() {
+  const a = document.activeElement; if (a && a.blur && a !== document.body) a.blur();
+  setTimeout(() => {
+    const l = L();
+    if (!used(S) && !lhas(l)) { toast('작성된 내용이 없습니다'); return; }
+    if (l && lhas(l) && used(S) && !l.orm) l.orm = S.id;
+    if (lhas(l) && !(l.diver || l.buddy)) { if (!confirm('로그에 잠수사 1·2 이름이 없어 급여 정산에 기록되지 않습니다.\n그래도 저장할까요?')) return; }
+    if (!confirm(`저장하고 새 작성 화면으로 바꿀까요?\n\n· 위험 관리 ${S.meta.date || ''} ${S.meta.site || ''}\n· 로그 #${l?.no || '-'} ${l?.date || ''}\n\n지난 기록에 보관되고, 급여 정산에 자동 반영됩니다. 업체에 보낼 PDF는 지난 기록에서 언제든 다시 보낼 수 있습니다.`)) return;
+    flush(); lstore(); pentries(); pstore();
+    const done = `${S.meta.date || ''} ${S.meta.site || ''}`.trim();
+    S = blank(); flush();
+    const last = Math.max(0, ...LB.logs.map(x => num(x.no) || 0));
+    const n = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), no: String(last + 1), date: today(), cls: '과학잠수', mode: '개방식 스쿠버', gas: '공기', deco: '다이브 컴퓨터', inc: '없음', env: [], task: [], itype: [], org: ORG};
+    LB.logs.push(n); LB.cur = n.id; lstore();
+    try { sessionStorage.setItem('dive-orm:open', keyOf(S.id)); sessionStorage.setItem('dive-msg', `✓ 저장 완료 (${done}) · 지난 기록 · 로그북 · 급여 정산에 보관했습니다`); } catch (e) {}
+    location.replace(location.pathname + location.search + '#risk'); location.reload();
+  }, 60);
+}
+$('l-finish').addEventListener('click', finish);
+try { const m = sessionStorage.getItem('dive-msg'); if (m) { sessionStorage.removeItem('dive-msg'); setTimeout(() => toast(m), 400); } } catch (e) {}
 window.addEventListener('hashchange', view);
 if (window.claude?.use) $('o-print').hidden = true;
 window.addEventListener('beforeprint', () => location.hash === '#logbook' ? logReport() : location.hash === '#pay' ? payReport() : report());
