@@ -23,7 +23,7 @@
       } else if (k === 'dive-pay:v1') {
         var cp = safeParse(localStorage.getItem(k), { rates: {}, items: {} });
         var ip = safeParse(v, {});
-        ['rates', 'items'].forEach(function (f) {
+        ['rates', 'items', 'sales', 'orgs'].forEach(function (f) {
           cp[f] = cp[f] || {};
           Object.keys(ip[f] || {}).forEach(function (id) { if (!(id in cp[f])) { cp[f][id] = ip[f][id]; if (f === 'items') n.pay++; } });
         });
