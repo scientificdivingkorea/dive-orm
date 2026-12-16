@@ -20,7 +20,7 @@ h2{font-size:19px;margin:0 0 10px}
 h3{font-size:15px;color:var(--mute);margin:16px 0 6px;font-weight:500}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
 label.f{display:block;font-size:14px;color:var(--mute)}
-input[type=text],input[type=date],textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px;min-height:44px}
+input[type=text],input[type=date],input[type=time],textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px;min-height:44px}
 textarea{min-height:80px;resize:vertical}
 :focus-visible{outline:3px solid #3aa0ff;outline-offset:2px}
 .chk{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-top:1px solid var(--line);cursor:pointer;min-height:44px}
@@ -845,7 +845,7 @@ $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').cl
 /* ---------------- 잠수 로그북 ---------------- */
 // Required content follows AAUS Standards 2.70 (personal diving log) + AAUS statistics categories
 const LF = [
-  {g:'기본 정보', f:[['no','로그 번호','num'],['date','날짜','date'],['tin','입수 시각','time'],['tout','출수 시각','time'],['si','수면 휴식 시간 (분)','num']]},
+  {g:'기본 정보', f:[['no','로그 번호','num'],['date','날짜','date'],['tin','입수 시각','time'],['tout','출수 시각','time'],['dur','잠수 시간','calc'],['si','수면 휴식 시간 (분)','num']]},
   {g:'잠수사', f:[['diver','잠수사 1'],['buddy','잠수사 2'],['sup','잠수 감독 / 현장 책임자'],['org','소속 기관']]},
   {g:'장소', f:[['proj','프로젝트 / 조사명'],['site','잠수 지점'],['gps','위도 · 경도','gps'],['platform','입수 방법','sel',['','해안','선박','부두·항만','기타']]]},
   {g:'잠수 분류', f:[['cls','잠수 구분','seg',['과학잠수','훈련·숙련도 유지']],['mode','잠수 방식','seg',['개방식 스쿠버','표면공급식','후카','재호흡기']],['gas','호흡 기체','seg',['공기','나이트록스','혼합기체']],['fo2','산소 비율 (%)','num'],['deco','감압 계산 방법','seg',['다이브 컴퓨터','다이브 테이블','PC 감압 소프트웨어']],['comp','사용한 컴퓨터 / 테이블'],['env','특수 환경 (해당 시)','multi',['감압 잠수','오버헤드','블루워터','얼음·극지','포화','수조']]]},
@@ -896,6 +896,7 @@ function lfield([k, label, type, opts]) {
   if (type === 'text') return `<label class="f fw" id="w-${k}">${label}<textarea id="${id}" data-k="${k}"></textarea></label>`;
   if (type === 'sel') return `<label class="f" id="w-${k}">${label}<select id="${id}" data-k="${k}">${opts.map(o => `<option value="${o}">${o || '선택'}</option>`).join('')}</select></label>`;
   if (type === 'gps') return `<label class="f" id="w-${k}">${label}<span class="gps"><input type="text" id="${id}" data-k="${k}" placeholder="37.12345, 126.12345"><button class="s" type="button" id="l-gpsb">현재 위치</button></span></label>`;
+  if (type === 'calc') return `<label class="f" id="w-${k}">${label} (자동 계산)<input type="text" id="${id}" readonly tabindex="-1" placeholder="입수·출수 시각 입력" style="font-weight:700;opacity:.9"></label>`;
   const t = type === 'date' ? 'date' : type === 'time' ? 'time' : 'text';
   return `<label class="f" id="w-${k}">${label}<input type="${t}" id="${id}" data-k="${k}"${type === 'num' ? ' inputmode="decimal"' : ''}></label>`;
 }
@@ -906,7 +907,7 @@ function lfill() {
   for (const [k, , type] of LALL) {
     if (type === 'seg' || type === 'multi') {
       document.querySelectorAll(`.chips[data-k="${k}"] button`).forEach(b => { const on = type === 'seg' ? l[k] === b.dataset.v : (l[k] || []).includes(b.dataset.v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-    } else { const el = $('l-' + k); if (el && el.value !== (l[k] ?? '')) el.value = l[k] ?? ''; }
+    } else if (type !== 'calc') { const el = $('l-' + k); if (el && el.value !== (l[k] ?? '')) el.value = l[k] ?? ''; }
   }
   $('w-fo2').hidden = l.gas === '공기';
   $('w-itype').hidden = $('w-idesc').hidden = !hasInc(l);
@@ -927,6 +928,7 @@ function lpaint() {
   $('l-list').innerHTML = lq.map(x => { const mo = (x.date || '날짜 없음').slice(0, 7), head = mo !== lm ? `<div class="mh"><span>${esc(mo)}</span><span>${lq.filter(y => (y.date || '날짜 없음').slice(0, 7) === mo).length}회</span></div>` : ''; lm = mo;
     return head + `<div class="lr"><button type="button" data-id="${esc(x.id)}" class="${x.id === LB.cur ? 'on' : ''}"><span class="n">#${esc(x.no)}</span><span>${esc(x.date)} ${esc(x.site || '지점 미입력')}${hasInc(x) ? ' <span class="bad">· 사고</span>' : ''}<small style="display:block;color:var(--mute);font-size:13px">${esc([x.diver, x.buddy].filter(Boolean).join(' · ') || '잠수사 미입력')}</small></span><span class="x">${x.maxd ? esc(x.maxd) + 'm' : '-'} · ${mins(x) ?? '-'}분</span></button><button type="button" class="pv" data-pv="${esc(x.id)}" aria-label="#${esc(x.no)} PDF 보기">📄 보기</button></div>`; }).join('') || '<p class="note">찾는 로그가 없습니다.</p>';
   const used = num(l.pst) !== null && num(l.pend) !== null ? num(l.pst) - num(l.pend) : null;
+  $('l-dur').value = m === null ? '' : m + '분';
   $('l-calc').innerHTML = `잠수 시간 (수면~수면) <b>${m === null ? '입수·출수 시각 입력' : m + '분'}</b>`;
   $('l-gas').innerHTML = `기체 사용 <b>${used === null ? '-' : used + ' bar'}</b>${used !== null && num(l.cyl) ? ` · 약 <b>${Math.round(used * num(l.cyl))} L</b>` : ''}${used !== null && num(l.cyl) && m && num(l.avgd) ? ` · 표면 소모율 약 <b>${(used * num(l.cyl) / m / (num(l.avgd) / 10 + 1)).toFixed(1)} L/분</b>` : ''}`;
   $('lb-no').textContent = l.no || '-';
@@ -984,7 +986,7 @@ $('l-del').addEventListener('click', () => {
   lopen(sorted()[0].id); delete b.dataset.sure; b.textContent = '이 로그 삭제'; toast('삭제했습니다');
 });
 
-const v = (l, k) => { const x = l[k]; return Array.isArray(x) ? x.join(', ') : (x ?? ''); };
+const v = (l, k) => { if (k === 'dur') { const m = mins(l); return m === null ? '' : m + '분'; } const x = l[k]; return Array.isArray(x) ? x.join(', ') : (x ?? ''); };
 // GAR criteria reference (USOKOREA DIVING PROGRAM sheet): starts on its own page; the level chosen for each factor is marked
 function garRef() {
   const r = risk();
