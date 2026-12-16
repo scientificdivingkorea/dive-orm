@@ -1,0 +1,18 @@
+{
+  "name": "과학 잠수 위험 관리",
+  "short_name": "잠수 위험관리",
+  "description": "과학 잠수 위험 관리(ORM) · 잠수 로그북 · 급여 정산",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef3f7",
+  "theme_color": "#0a3d62",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
