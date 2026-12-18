@@ -176,6 +176,7 @@ a.s{font-size:14px;padding:0 12px;border-radius:8px;border:1px solid var(--line)
 .hrow .ho{flex:1;display:flex;gap:10px;align-items:center;text-align:left;font:inherit;color:var(--ink);background:none;border:0;padding:6px 0;min-height:48px}
 .hrow .gs{flex:none;min-width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:16px}
 .hrow .t{flex:1;font-size:15px}.hrow .t small{display:block;color:var(--mute);font-size:13px}
+.draft{color:var(--a);font-weight:700;font-size:13px;white-space:nowrap}
 .hrow .cur{color:var(--sea);font-weight:700;font-size:13px}
 .hrow .hd{flex:none;min-height:40px;font-size:13px}
 .bar .sv{font:inherit;font-weight:700;font-size:16px;min-height:48px;padding:0 16px;border-radius:12px;border:2px solid var(--sea);background:var(--card);color:light-dark(var(--sea),#7cc4ff);flex:none}
@@ -285,7 +286,7 @@ input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);backg
     <div class="hctl"><input type="text" id="h-q" placeholder="🔍 날짜 · 지점 · 작업명 · 작성자" aria-label="위험 관리 기록 찾기"><select id="h-ord" aria-label="정렬"><option value="old">오래된 순</option><option value="new">최신 순</option></select></div>
     <div id="h-list"></div>
     <div class="lrow"><button class="s pri" id="h-new" type="button">＋ 새 위험 관리 작성</button></div>
-    <p class="note">작성한 양식은 모두 이 휴대폰에 자동 저장되어 날짜순으로 남습니다. 기록을 누르면 PDF 모양 그대로 볼 수 있고, 그 화면에서 PDF로 저장 · 공유하거나 열어서 수정할 수 있습니다.</p>
+    <p class="note">로그북 화면의 <b>저장하기</b>를 누르면 위험 관리와 로그가 확정되어 여기에 날짜순으로 남고, 그때 급여 정산·매출에 반영됩니다. 작성 중인 내용은 이 휴대폰에 임시 저장만 됩니다. 기록을 누르면 PDF 모양 그대로 볼 수 있고, 그 화면에서 PDF로 저장 · 공유하거나 열어서 수정할 수 있습니다.</p>
   </section>
 </main>
 
@@ -325,14 +326,14 @@ input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);backg
     </div>
     <div id="p-fil" class="note" style="margin:0 0 6px"></div>
     <div id="p-list"></div>
-    <p class="note">로그북의 잠수사 1·잠수사 2 이름과 날짜로 자동으로 만들어집니다. 같은 날 여러 번 잠수하면 하루 1건으로 묶입니다. 금액을 비워 두면 아래 단가로 계산합니다.</p>
+    <p class="note">로그북에서 <b>저장하기</b>로 확정한 로그의 잠수사 1·잠수사 2 이름과 날짜로 자동으로 만들어집니다. 작성 중인 로그는 들어가지 않습니다. 같은 날 여러 번 잠수하면 하루 1건으로 묶입니다. 금액을 비워 두면 아래 단가로 계산합니다.</p>
   </section>
   <section id="p-sales">
     <h2>매출 · 수익 <span class="prog">회사 내부용 · 잠수사 정산 PDF에 들어가지 않음</span></h2>
     <div class="stats" id="s-stats"></div>
     <div id="s-fil" class="note" style="margin:0 0 6px"></div>
     <div id="s-list"></div>
-    <p class="note">위험 관리 양식에서 고른 해양조사 업체와 날짜로 매출이 자동으로 들어갑니다(같은 날·같은 업체는 1건). 인건비는 그날 잠수사 급여 합계이고, 수익 = 매출 − 인건비입니다. 매출 금액을 비워 두면 아래 업체 단가로 계산합니다.</p>
+    <p class="note"><b>저장하기</b>로 확정한 위험 관리 양식의 해양조사 업체와 날짜로 매출이 자동으로 들어갑니다(같은 날·같은 업체는 1건). 인건비는 그날 잠수사 급여 합계이고, 수익 = 매출 − 인건비입니다. 매출 금액을 비워 두면 아래 업체 단가로 계산합니다.</p>
     <h3>업체별 단가 (1일)</h3>
     <div id="s-orgs"></div>
   </section>
@@ -490,6 +491,7 @@ function forkOld() {
   if (!old || !used(old) || dayOf(old.u) === today() || !(old.meta?.date && old.meta.date < today())) return;
   old.id = Date.now().toString(36) + 'k';
   try { localStorage.setItem(keyOf(old.id), JSON.stringify(old)); } catch (e) { return; }
+  delete S.done;
   setTimeout(() => toast(`${old.meta.date} 위험 관리는 지난 기록에 그대로 보관했습니다`), 50);
 }
 let S;
@@ -805,14 +807,14 @@ function ordLoad() { try { const o = JSON.parse(localStorage.getItem('dive-ord')
 function paintHist() {
   const box = $('h-list'); if (!box) return;
   const q = ($('h-q').value || '').trim().toLowerCase(), asc = $('h-ord').value !== 'new';
-  let rows = hist().filter(x => x.id === S.id || used(x));
-  $('h-cnt').textContent = rows.length + '건';
+  let rows = hist().filter(x => used(x) && (x.done || x.id !== S.id));
+  $('h-cnt').textContent = rows.filter(x => x.done).length + '건' + (rows.some(x => !x.done) ? ' · 저장 전 ' + rows.filter(x => !x.done).length + '건' : '');
   rows = rows.filter(x => !q || [x.meta?.date, x.meta?.site, x.meta?.project, x.meta?.org, x.meta?.lead, x.signer, x.svOrg].join(' ').toLowerCase().includes(q));
   rows.sort((a, b) => ((a.meta?.date || '').localeCompare(b.meta?.date || '') || (a.u || 0) - (b.u || 0)) * (asc ? 1 : -1));
   let mon = '';
   box.innerHTML = rows.map(x => { const g = gsum(x), m = x.meta || {}, mo = (m.date || '날짜 없음').slice(0, 7);
     const head = mo !== mon ? `<div class="mh"><span>${esc(mo)}</span><span>${rows.filter(y => (y.meta?.date || '날짜 없음').slice(0, 7) === mo).length}건</span></div>` : ''; mon = mo;
-    return head + `<div class="hrow"><button type="button" class="ho" data-id="${esc(x.id)}"><span class="gs" style="background:${g.n ? g.h : '#8a99a6'}">${g.n ? g.t : '-'}</span><span class="t">${esc(m.date || '날짜 없음')} · ${esc(m.site || '지점 미입력')}${x.id === S.id ? ' <span class="cur">지금 작성 중</span>' : ''}<small>${esc(m.project || '작업명 없음')}${x.signer ? ' · 작성자 ' + esc(x.signer) : ''} · 📄 눌러서 PDF 보기</small></span></button>${x.id === S.id ? '' : `<button type="button" class="s hd" data-del="${esc(x.id)}">삭제</button>`}</div>`; }).join('') || '<p class="note">찾는 기록이 없습니다.</p>';
+    return head + `<div class="hrow"><button type="button" class="ho" data-id="${esc(x.id)}"><span class="gs" style="background:${g.n ? g.h : '#8a99a6'}">${g.n ? g.t : '-'}</span><span class="t">${esc(m.date || '날짜 없음')} · ${esc(m.site || '지점 미입력')}${x.id === S.id ? ' <span class="cur">지금 수정 중</span>' : ''}${x.done ? '' : ' <span class="draft">저장 전 · 반영 안 됨</span>'}<small>${esc(m.project || '작업명 없음')}${x.signer ? ' · 작성자 ' + esc(x.signer) : ''} · 📄 눌러서 PDF 보기</small></span></button>${x.id === S.id ? '' : `<button type="button" class="s hd" data-del="${esc(x.id)}">삭제</button>`}</div>`; }).join('') || '<p class="note">찾는 기록이 없습니다.</p>';
 }
 function flush() { clearTimeout(tmr); try { localStorage.setItem(keyOf(S.id), JSON.stringify(S)); localStorage.setItem('dive-orm:last', keyOf(S.id)); } catch (e) {} }
 function openForm(id) { flush(); try { localStorage.setItem('dive-orm:last', keyOf(id)); sessionStorage.setItem('dive-orm:open', keyOf(id)); } catch (e) {} if (location.hash) history.replaceState(null, '', location.pathname + location.search); location.reload(); }
@@ -872,7 +874,7 @@ function lforkOld(l) {
   if (!old || !lhas(old) || dayOf(old.u) === today() || !(old.date && old.date < today())) return;
   old.id = Date.now().toString(36) + 'k';
   l.no = String(Math.max(0, ...LB.logs.map(x => num(x.no) || 0)) + 1);
-  LB.logs.push(old); LDONE.add(l.id);
+  LB.logs.push(old); LDONE.add(l.id); delete l.done;
   setTimeout(() => toast(`${old.date} 로그 #${old.no}는 그대로 보관했습니다 · 지금 로그는 #${l.no}`), 50);
 }
 const lsave = () => { const l = L(); if (l) { lforkOld(l); l.u = Date.now(); } lstore(); lpaint(); };
@@ -914,7 +916,7 @@ function lfill() {
   $('lg-9').classList.toggle('inc', hasInc(l));
 }
 function lpaint() {
-  const l = L(), all = LB.logs, m = mins(l);
+  const l = L(), all = LB.logs.filter(x => x.done), m = mins(l);
   const tot = all.reduce((a, x) => a + (mins(x) || 0), 0);
   const deep = Math.max(0, ...all.map(x => num(x.maxd) || 0));
   const yr = new Date(); yr.setFullYear(yr.getFullYear() - 1);
@@ -923,10 +925,10 @@ function lpaint() {
   $('l-stats').innerHTML = `<div><b>${all.length}</b><span>총 잠수</span></div><div><b>${Math.floor(tot / 60)}h ${tot % 60}m</b><span>총 잠수 시간</span></div><div><b>${deep || '-'}${deep ? 'm' : ''}</b><span>최대 수심</span></div><div class="${n12 >= 12 ? 'act' : 'inact'}"><b>${n12}</b><span>최근 12개월 (활동 기준 12회)</span></div>`;
   const q = ($('l-q').value || '').trim().toLowerCase();
   const la = $('l-ord').value !== 'new';
-  const lq = LB.logs.filter(x => lhas(x) || x.id === LB.cur).sort((a, b) => ((a.date || '').localeCompare(b.date || '') || (num(a.no) || 0) - (num(b.no) || 0)) * (la ? 1 : -1)).filter(x => !q || [x.no, x.date, x.site, x.proj, x.diver, x.buddy, x.sup].join(' ').toLowerCase().includes(q));
+  const lq = LB.logs.filter(x => lhas(x) && (x.done || x.id !== LB.cur)).sort((a, b) => ((a.date || '').localeCompare(b.date || '') || (num(a.no) || 0) - (num(b.no) || 0)) * (la ? 1 : -1)).filter(x => !q || [x.no, x.date, x.site, x.proj, x.diver, x.buddy, x.sup].join(' ').toLowerCase().includes(q));
   let lm = '';
   $('l-list').innerHTML = lq.map(x => { const mo = (x.date || '날짜 없음').slice(0, 7), head = mo !== lm ? `<div class="mh"><span>${esc(mo)}</span><span>${lq.filter(y => (y.date || '날짜 없음').slice(0, 7) === mo).length}회</span></div>` : ''; lm = mo;
-    return head + `<div class="lr"><button type="button" data-id="${esc(x.id)}" class="${x.id === LB.cur ? 'on' : ''}"><span class="n">#${esc(x.no)}</span><span>${esc(x.date)} ${esc(x.site || '지점 미입력')}${hasInc(x) ? ' <span class="bad">· 사고</span>' : ''}<small style="display:block;color:var(--mute);font-size:13px">${esc([x.diver, x.buddy].filter(Boolean).join(' · ') || '잠수사 미입력')}</small></span><span class="x">${x.maxd ? esc(x.maxd) + 'm' : '-'} · ${mins(x) ?? '-'}분</span></button><button type="button" class="pv" data-pv="${esc(x.id)}" aria-label="#${esc(x.no)} PDF 보기">📄 보기</button></div>`; }).join('') || '<p class="note">찾는 로그가 없습니다.</p>';
+    return head + `<div class="lr"><button type="button" data-id="${esc(x.id)}" class="${x.id === LB.cur ? 'on' : ''}"><span class="n">#${esc(x.no)}</span><span>${esc(x.date)} ${esc(x.site || '지점 미입력')}${x.done ? '' : ' <span class="draft">저장 전</span>'}${hasInc(x) ? ' <span class="bad">· 사고</span>' : ''}<small style="display:block;color:var(--mute);font-size:13px">${esc([x.diver, x.buddy].filter(Boolean).join(' · ') || '잠수사 미입력')}</small></span><span class="x">${x.maxd ? esc(x.maxd) + 'm' : '-'} · ${mins(x) ?? '-'}분</span></button><button type="button" class="pv" data-pv="${esc(x.id)}" aria-label="#${esc(x.no)} PDF 보기">📄 보기</button></div>`; }).join('') || '<p class="note">찾는 로그가 없습니다.</p>';
   const used = num(l.pst) !== null && num(l.pend) !== null ? num(l.pst) - num(l.pend) : null;
   $('l-dur').value = m === null ? '' : m + '분';
   $('l-calc').innerHTML = `잠수 시간 (수면~수면) <b>${m === null ? '입수·출수 시각 입력' : m + '분'}</b>`;
@@ -1039,7 +1041,7 @@ function logReport() {
     <div class="k foot"><img src="${LOGO}" alt="USOKOREA"><span>USOKOREA DIVING PROGRAM · 유에스오코리아</span></div>`;
 }
 function allReport() {
-  const rows = sorted().reverse(), tot = rows.reduce((a, x) => a + (mins(x) || 0), 0), names = [...new Set(rows.map(x => x.diver).filter(Boolean))].join(', ');
+  const rows = sorted().reverse().filter(x => x.done || x.id === LB.cur), tot = rows.reduce((a, x) => a + (mins(x) || 0), 0), names = [...new Set(rows.map(x => x.diver).filter(Boolean))].join(', ');
   $('rep').innerHTML = `
     <div class="hd"><div><div style="font-size:11px;color:#555">Scientific Diving Korea · Dive Log Summary</div><h1>잠수 로그북 요약</h1></div><div style="font-size:13px;color:#333;text-align:right">${esc(names)}<br>출력 ${today()}</div></div>
     <div class="big"><div>총 잠수<b>${rows.length} 회</b></div><div>총 잠수 시간<b>${Math.floor(tot / 60)}시간 ${tot % 60}분</b></div><div>최대 수심<b>${Math.max(0, ...rows.map(x => num(x.maxd) || 0))} m</b></div><div>사고 보고<b>${rows.filter(hasInc).length} 건</b></div></div>
@@ -1060,7 +1062,7 @@ $('lo-file').addEventListener('change', async e => {
   try {
     const d = JSON.parse(await f.text()); if (d.type !== 'dive-logbook' || !Array.isArray(d.logs)) throw 0;
     let add = 0, upd = 0;
-    for (const x of d.logs) { if (!x || !x.id) continue; const i = LB.logs.findIndex(y => y.id === x.id); if (i < 0) { LB.logs.push(x); add++; } else if ((x.u || 0) > (LB.logs[i].u || 0)) { LB.logs[i] = x; upd++; } }
+    for (const x of d.logs) { if (!x || !x.id) continue; if (!x.done && lhas(x)) x.done = x.u || Date.now(); const i = LB.logs.findIndex(y => y.id === x.id); if (i < 0) { LB.logs.push(x); add++; } else if ((x.u || 0) > (LB.logs[i].u || 0)) { LB.logs[i] = x; upd++; } }
     lstore(); lopen(LB.cur); toast(`새 로그 ${add}개, 갱신 ${upd}개를 합쳤습니다`);
   } catch (err) { toast('로그북 백업 파일이 아닙니다'); }
   e.target.value = '';
@@ -1078,7 +1080,7 @@ const won = n => (Math.round(n) || 0).toLocaleString('ko-KR') + '원';
 // one entry per diver per day, built from the logbook (잠수사 1 = diver, 잠수사 2 = buddy)
 function pentries() {
   const map = new Map();
-  for (const l of LB.logs) for (const [k, role] of [['diver', '잠수사 1'], ['buddy', '잠수사 2']]) {
+  for (const l of LB.logs.filter(x => x.done)) for (const [k, role] of [['diver', '잠수사 1'], ['buddy', '잠수사 2']]) {
     const who = (l[k] || '').trim(); if (!who || !l.date) continue;
     const key = l.date + '|' + who;
     if (!map.has(key)) map.set(key, {key, date: l.date, who, roles: new Set(), sites: new Set(), dives: 0, min: 0});
@@ -1115,7 +1117,7 @@ function ppaint() {
     <div class="top"><b>${esc(e.date)} · ${esc(e.who)}</b>${e.gone ? '<span style="color:var(--r);font-weight:700">로그 없음 · 기록 보존</span>' : ''}<span>${[...e.roles].join('·')} · ${esc([...e.sites].join(', ') || '지점 미입력')} · 잠수 ${e.dives}회${e.min ? ' · ' + e.min + '분' : ''}</span></div>
     <div class="row"><span class="amt"><input type="number" inputmode="numeric" min="0" step="1000" data-f="amt" value="${e.it.amt ?? ''}" placeholder="${e.auto ? e.auto.toLocaleString('ko-KR') : '금액'}" aria-label="${esc(e.who)} ${esc(e.date)} 금액"><span>원</span></span>
     ${!e.paid && PY.rates[e.who]?.acct ? `<button type="button" class="s cp" data-cp="${esc(e.who)}" data-amt="${e.amt}">📋 계좌 복사</button>` : ''}<button type="button" class="st${e.paid ? ' on' : ''}" data-f="paid">${e.paid ? '✓ 정산 완료' : '미정산'}</button>
-    ${e.paid ? `<label class="f" style="display:flex;align-items:center;gap:6px;flex:0 1 210px">정산일<input type="date" class="pd" data-f="paidAt" value="${esc(e.it.paidAt || '')}"></label>` : ''}${e.gone ? '<button type="button" class="s" data-f="rm" style="min-height:44px">기록 삭제</button>' : ''}</div></div>`; }).join('') : '<p class="note">조건에 맞는 기록이 없습니다. 로그북에 잠수사 이름과 날짜를 입력하면 자동으로 생깁니다.</p>';
+    ${e.paid ? `<label class="f" style="display:flex;align-items:center;gap:6px;flex:0 1 210px">정산일<input type="date" class="pd" data-f="paidAt" value="${esc(e.it.paidAt || '')}"></label>` : ''}${e.gone ? '<button type="button" class="s" data-f="rm" style="min-height:44px">기록 삭제</button>' : ''}</div></div>`; }).join('') : '<p class="note">조건에 맞는 기록이 없습니다. 로그북을 작성하고 저장하기를 누르면 자동으로 생깁니다.</p>';
   const all = es.filter(e => !e.paid);
   $('pb-n').textContent = all.length; $('pb-c').textContent = won(all.reduce((t, e) => t + e.amt, 0));
   const names = [...new Set([...es.map(e => e.who), ...Object.keys(PY.rates)])].sort();
@@ -1127,7 +1129,7 @@ function ppaint() {
 // revenue: one entry per day per survey company, from the risk forms (해양조사 업체 + 날짜)
 function sentries(es) {
   const map = new Map();
-  for (const x of hist()) { const o = (x.svOrg || '').trim(), d = x.meta?.date || x.signDate; if (!o || !d) continue; const key = d + '|' + o; if (!map.has(key)) map.set(key, {key, date: d, org: o, sites: new Set()}); if (x.meta?.site) map.get(key).sites.add(x.meta.site); }
+  for (const x of hist().filter(x => x.done)) { const o = (x.svOrg || '').trim(), d = x.meta?.date || x.signDate; if (!o || !d) continue; const key = d + '|' + o; if (!map.has(key)) map.set(key, {key, date: d, org: o, sites: new Set()}); if (x.meta?.site) map.get(key).sites.add(x.meta.site); }
   for (const [key, it] of Object.entries(PY.sales)) if (!map.has(key) && it.snap) map.set(key, {key, date: it.snap.date, org: it.snap.org, sites: new Set(it.snap.sites || []), gone: true});
   let dirty = false;
   for (const e of map.values()) { const it = PY.sales[e.key] || (PY.sales[e.key] = {}), snap = {date: e.date, org: e.org, sites: [...e.sites]}; if (JSON.stringify(it.snap) !== JSON.stringify(snap)) { it.snap = snap; dirty = true; } }
@@ -1264,7 +1266,7 @@ function view() {
 function syncFromOrm() {
   if (!used(S)) return;
   let l = LB.logs.find(x => x.orm === S.id), made = false;
-  if (!l) { const cur = L(); if (cur && !lhas(cur) && !cur.orm) l = cur; else { lnew(); l = L(); made = true; } l.orm = S.id; }
+  if (!l) { const cur = L(); if (cur && !cur.orm && !cur.done && (!lhas(cur) || !cur.date || cur.date === S.meta.date)) l = cur; else { lnew(); l = L(); made = true; } l.orm = S.id; }
   const m = S.meta, map = {date: m.date, site: m.site, sup: m.lead, org: ORG, proj: m.project};
   let ch = false; for (const k in map) if (map[k] && l[k] !== map[k]) { l[k] = map[k]; ch = true; }
   const moved = LB.cur !== l.id; LB.cur = l.id;
@@ -1279,6 +1281,7 @@ function finish() {
     if (l && lhas(l) && used(S) && !l.orm) l.orm = S.id;
     if (lhas(l) && !(l.diver || l.buddy)) { if (!confirm('로그에 잠수사 1·2 이름이 없어 급여 정산에 기록되지 않습니다.\n그래도 저장할까요?')) return; }
     if (!confirm(`저장하고 새 작성 화면으로 바꿀까요?\n\n· 위험 관리 ${S.meta.date || ''} ${S.meta.site || ''}\n· 로그 #${l?.no || '-'} ${l?.date || ''}\n\n지난 기록에 보관되고, 급여 정산에 자동 반영됩니다. 업체에 보낼 PDF는 지난 기록에서 언제든 다시 보낼 수 있습니다.`)) return;
+    const t = Date.now(); if (used(S)) S.done = S.done || t; if (l && lhas(l)) l.done = l.done || t;
     flush(); lstore(); pentries(); pstore();
     const done = `${S.meta.date || ''} ${S.meta.site || ''}`.trim();
     S = blank(); flush();
@@ -1286,7 +1289,9 @@ function finish() {
     const n = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), no: String(last + 1), date: today(), cls: '과학잠수', mode: '개방식 스쿠버', gas: '공기', deco: '다이브 컴퓨터', inc: '없음', env: [], task: [], itype: [], org: ORG};
     LB.logs.push(n); LB.cur = n.id; lstore();
     try { sessionStorage.setItem('dive-orm:open', keyOf(S.id)); sessionStorage.setItem('dive-msg', `✓ 저장 완료 (${done}) · 지난 기록 · 로그북 · 급여 정산에 보관했습니다`); } catch (e) {}
-    location.replace(location.pathname + location.search + '#risk'); location.reload();
+    toast('저장 중…');
+    // give the browser a moment to commit storage before the page reloads
+    setTimeout(() => { location.replace(location.pathname + location.search + '#risk'); location.reload(); }, 500);
   }, 60);
 }
 $('l-finish').addEventListener('click', finish);
@@ -1294,6 +1299,21 @@ try { const m = sessionStorage.getItem('dive-msg'); if (m) { sessionStorage.remo
 window.addEventListener('hashchange', view);
 if (window.claude?.use) $('o-print').hidden = true;
 window.addEventListener('beforeprint', () => location.hash === '#logbook' ? logReport() : location.hash === '#pay' ? payReport() : report());
+// one-time: records made before 저장하기 existed count as confirmed; the open (unsaved) ones do not, and their early pay/sales rows go
+try { if (!localStorage.getItem('dive-done:v1')) {
+  const t = Date.now(), old = x => (x.meta?.date || '') && x.meta.date < today();
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k.startsWith('dive-orm:') || k === 'dive-orm:last') continue;
+    try { const x = JSON.parse(localStorage.getItem(k)); if (x && x.id && x.id !== S.id && used(x) && !x.done) { x.done = x.u || t; localStorage.setItem(k, JSON.stringify(x)); } } catch (e) {} }
+  if (used(S) && !S.done && old(S)) { S.done = S.u || t; flush(); }
+  for (const l of LB.logs) if (lhas(l) && !l.done && (l.id !== LB.cur || (l.date && l.date < today()))) l.done = l.u || t;
+  lstore();
+  const ds = new Set([S.done ? '' : S.meta?.date, L()?.done ? '' : L()?.date].filter(Boolean));
+  const kp = new Set(LB.logs.filter(l => l.done).flatMap(l => [l.date + '|' + (l.diver || '').trim(), l.date + '|' + (l.buddy || '').trim()]));
+  for (const [k, it] of Object.entries(PY.items)) if (ds.has(it.snap?.date) && !kp.has(k) && num(it.amt) === null && !it.paid) delete PY.items[k];
+  const ks = new Set(hist().filter(x => x.done).map(x => (x.meta?.date || x.signDate) + '|' + (x.svOrg || '').trim()));
+  for (const [k, it] of Object.entries(PY.sales)) if (ds.has(it.snap?.date) && !ks.has(k) && num(it.amt) === null) delete PY.sales[k];
+  pstore(); localStorage.setItem('dive-done:v1', '1');
+} } catch (e) {}
 ordLoad(); lfill(); lpaint(); view();
 
 checks($('pre'), PRE, 'pre', 'pre', '잠수 전 점검');
