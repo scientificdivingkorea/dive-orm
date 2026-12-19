@@ -286,7 +286,7 @@ input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);backg
     <div class="hctl"><input type="text" id="h-q" placeholder="🔍 날짜 · 지점 · 작업명 · 작성자" aria-label="위험 관리 기록 찾기"><select id="h-ord" aria-label="정렬"><option value="old">오래된 순</option><option value="new">최신 순</option></select></div>
     <div id="h-list"></div>
     <div class="lrow"><button class="s pri" id="h-new" type="button">＋ 새 위험 관리 작성</button></div>
-    <p class="note">로그북 화면의 <b>저장하기</b>를 누르면 위험 관리와 로그가 확정되어 여기에 날짜순으로 남고, 그때 급여 정산·매출에 반영됩니다. 작성 중인 내용은 이 휴대폰에 임시 저장만 됩니다. 기록을 누르면 PDF 모양 그대로 볼 수 있고, 그 화면에서 PDF로 저장 · 공유하거나 열어서 수정할 수 있습니다.</p>
+    <p class="note">아래 <b>저장하기</b>(위험 관리·로그북 화면 어디서든)를 누르면 위험 관리와 로그가 확정되어 여기에 날짜순으로 남고, 그때 급여 정산·매출에 반영됩니다. 작성 중인 내용은 이 휴대폰에 임시 저장만 됩니다. 기록을 누르면 PDF 모양 그대로 볼 수 있고, 그 화면에서 PDF로 저장 · 공유하거나 열어서 수정할 수 있습니다.</p>
   </section>
 </main>
 
@@ -388,7 +388,7 @@ input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);backg
 
 <div class="bar" id="bar-orm">
   <div class="pill"><div class="dot" id="bar-dot">0</div><div><b id="bar-l">GREEN</b><br><span id="bar-c" style="color:var(--mute)"></span></div></div>
-  <button class="sv" data-save type="button">저장</button>
+  <button class="sv" id="o-finish" type="button">저장하기</button>
   <button class="go" id="open" type="button">카톡 공유</button>
 </div>
 
@@ -503,7 +503,7 @@ try {
   const loc = saved ? JSON.parse(saved) : null;
   S = !want && seed.id && (!loc || (seed.u || 0) > (loc.u || 0)) ? seed : loc;
 } catch (e) { S = seed.id ? seed : null; }
-if (!S) S = blank();
+if (!S || (S.done && !want)) S = blank();
 S.meta.org = ORG;
 
 let tmr;
@@ -1295,6 +1295,7 @@ function finish() {
   }, 60);
 }
 $('l-finish').addEventListener('click', finish);
+$('o-finish').addEventListener('click', finish);
 try { const m = sessionStorage.getItem('dive-msg'); if (m) { sessionStorage.removeItem('dive-msg'); setTimeout(() => toast(m), 400); } } catch (e) {}
 window.addEventListener('hashchange', view);
 if (window.claude?.use) $('o-print').hidden = true;
