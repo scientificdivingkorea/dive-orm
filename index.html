@@ -503,7 +503,7 @@ try {
   const loc = saved ? JSON.parse(saved) : null;
   S = !want && seed.id && (!loc || (seed.u || 0) > (loc.u || 0)) ? seed : loc;
 } catch (e) { S = seed.id ? seed : null; }
-if (!S || (S.done && !want)) S = blank();
+if (!S || (S.done && !want && S !== seed)) S = blank();
 S.meta.org = ORG;
 
 let tmr;
@@ -787,7 +787,7 @@ $('o-file').addEventListener('change', async e => {
     const m = t.match(/<script type="application\/json" id="seed">([\s\S]*?)<\/script>/);
     const d = JSON.parse(m ? m[1] : t);
     if (!d.id || !d.gar) throw 0;
-    S = d; save(); toast('불러왔습니다'); setTimeout(() => location.reload(), 400);
+    S = d; flush(); try { sessionStorage.setItem('dive-orm:open', keyOf(S.id)); } catch (e) {} toast('불러왔습니다'); setTimeout(() => location.reload(), 400);
   } catch (err) { toast('이 파일에서 작성 내용을 찾을 수 없습니다'); }
   e.target.value = '';
 });
@@ -1276,18 +1276,19 @@ function syncFromOrm() {
 function finish() {
   const a = document.activeElement; if (a && a.blur && a !== document.body) a.blur();
   setTimeout(() => {
-    const l = L();
-    if (!used(S) && !lhas(l)) { toast('작성된 내용이 없습니다'); return; }
+    // only the log that belongs to this risk form (linked, or same day and not tied to another form) is saved with it
+    const l0 = L(), l = l0 && lhas(l0) && (l0.orm === S.id || (!l0.orm && (!used(S) || !l0.date || !S.meta.date || l0.date === S.meta.date))) ? l0 : null;
+    if (!used(S) && !l) { toast('작성된 내용이 없습니다'); return; }
     if (l && lhas(l) && used(S) && !l.orm) l.orm = S.id;
     if (lhas(l) && !(l.diver || l.buddy)) { if (!confirm('로그에 잠수사 1·2 이름이 없어 급여 정산에 기록되지 않습니다.\n그래도 저장할까요?')) return; }
-    if (!confirm(`저장하고 새 작성 화면으로 바꿀까요?\n\n· 위험 관리 ${S.meta.date || ''} ${S.meta.site || ''}\n· 로그 #${l?.no || '-'} ${l?.date || ''}\n\n지난 기록에 보관되고, 급여 정산에 자동 반영됩니다. 업체에 보낼 PDF는 지난 기록에서 언제든 다시 보낼 수 있습니다.`)) return;
+    if (!confirm(`저장하고 새 작성 화면으로 바꿀까요?\n\n· 위험 관리 ${used(S) ? (S.meta.date || '') + ' ' + (S.meta.site || '') : '-'}\n· 로그 ${l ? '#' + l.no + ' ' + (l.date || '') : '- (같은 날 로그 없음)'}\n\n지난 기록에 보관되고, 급여 정산에 자동 반영됩니다. 업체에 보낼 PDF는 지난 기록에서 언제든 다시 보낼 수 있습니다.`)) return;
     const t = Date.now(); if (used(S)) S.done = S.done || t; if (l && lhas(l)) l.done = l.done || t;
     flush(); lstore(); pentries(); pstore();
     const done = `${S.meta.date || ''} ${S.meta.site || ''}`.trim();
     S = blank(); flush();
     const last = Math.max(0, ...LB.logs.map(x => num(x.no) || 0));
-    const n = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), no: String(last + 1), date: today(), cls: '과학잠수', mode: '개방식 스쿠버', gas: '공기', deco: '다이브 컴퓨터', inc: '없음', env: [], task: [], itype: [], org: ORG};
-    LB.logs.push(n); LB.cur = n.id; lstore();
+    if (l) { const n = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), no: String(last + 1), date: today(), cls: '과학잠수', mode: '개방식 스쿠버', gas: '공기', deco: '다이브 컴퓨터', inc: '없음', env: [], task: [], itype: [], org: ORG};
+    LB.logs.push(n); LB.cur = n.id; } lstore();
     try { sessionStorage.setItem('dive-orm:open', keyOf(S.id)); sessionStorage.setItem('dive-msg', `✓ 저장 완료 (${done}) · 지난 기록 · 로그북 · 급여 정산에 보관했습니다`); } catch (e) {}
     toast('저장 중…');
     // give the browser a moment to commit storage before the page reloads

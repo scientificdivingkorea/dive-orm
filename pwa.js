@@ -11,14 +11,23 @@
       var v = data[k];
       if (typeof v !== 'string') return;
       if (k.indexOf('dive-orm:') === 0 && k !== 'dive-orm:last' && k !== 'dive-orm:open') {
-        if (localStorage.getItem(k) == null) { localStorage.setItem(k, v); n.orm++; }
+        if (localStorage.getItem(k) == null) {
+          // backups made before 저장하기 existed have no done flag: a filled-in record counts as saved
+          var x = safeParse(v, null);
+          if (x && x.id && !x.done && ((x.gar && Object.keys(x.gar).length) || (x.meta && (x.meta.site || x.meta.project)) || x.memo || x.signer)) { x.done = x.u || Date.now(); v = JSON.stringify(x); }
+          localStorage.setItem(k, v); n.orm++;
+        }
       } else if (k === 'dive-log:v1') {
         var cur = safeParse(localStorage.getItem(k), { logs: [], cur: null });
         var inc = safeParse(v, { logs: [] });
         cur.logs = cur.logs || [];
         var ids = {};
         cur.logs.forEach(function (l) { ids[l.id] = 1; });
-        (inc.logs || []).forEach(function (l) { if (l && l.id && !ids[l.id]) { cur.logs.push(l); ids[l.id] = 1; n.log++; } });
+        (inc.logs || []).forEach(function (l) {
+          if (!l || !l.id || ids[l.id]) return;
+          if (!l.done && (l.tin || l.tout || l.diver || l.buddy || l.maxd || l.site || l.sigD || l.sigB)) l.done = l.u || Date.now();
+          cur.logs.push(l); ids[l.id] = 1; n.log++;
+        });
         localStorage.setItem(k, JSON.stringify(cur));
       } else if (k === 'dive-pay:v1') {
         var cp = safeParse(localStorage.getItem(k), { rates: {}, items: {} });
