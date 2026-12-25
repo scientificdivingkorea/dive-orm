@@ -55,12 +55,19 @@
   if ('serviceWorker' in navigator && !inClaude && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
       setInterval(function () { reg.update(); }, 30 * 60 * 1000);
-      document.addEventListener('visibilitychange', function () { if (!document.hidden) reg.update(); });
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) { shown = Date.now(); reg.update(); } });
     }).catch(function () {});
-    var hadCtl = !!navigator.serviceWorker.controller;
+    var hadCtl = !!navigator.serviceWorker.controller, shown = Date.now();
+    // reload into the new version, keeping the form that is open now (the app reads dive-orm:open at start)
+    var apply = function () {
+      try { var last = localStorage.getItem('dive-orm:last'); if (last && !sessionStorage.getItem('dive-orm:open')) sessionStorage.setItem('dive-orm:open', last); } catch (e) {}
+      setTimeout(function () { location.reload(); }, 400);
+    };
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (hadCtl) note('새 버전이 설치되었습니다. 다음에 열 때 적용됩니다.', '지금 적용', function () { location.reload(); });
-      hadCtl = true;
+      if (!hadCtl) { hadCtl = true; return; }
+      // just opened or brought back to the screen: switch to the new version right away
+      if (Date.now() - shown < 20000 && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) { note('새 버전으로 바꾸는 중…'); apply(); }
+      else note('새 버전이 있습니다.', '지금 적용', apply);
     });
   }
 
