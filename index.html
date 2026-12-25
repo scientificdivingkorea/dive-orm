@@ -329,6 +329,11 @@ input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);backg
     <h2>한눈에 보기 <span class="prog">전체 기간 · 이 휴대폰에만 저장</span></h2>
     <div id="p-sum"></div>
   </section>
+  <section id="w-sec">
+    <h2>잠수사별 인건비</h2>
+    <label class="f">잠수사 이름<select id="w-who"></select></label>
+    <div id="w-box" style="margin-top:10px"></div>
+  </section>
   <section>
     <h2>급여 정산 <span class="prog">이 휴대폰에만 저장 · 업체에 보내는 PDF에 들어가지 않음</span></h2>
     <div class="stats" id="p-stats"></div>
@@ -1180,8 +1185,25 @@ function ppaint() {
   $('p-rates').innerHTML = names.length ? names.map(n => { const r = PY.rates[n] || {}; return `<div class="rate" data-who="${esc(n)}"><b>${esc(n)}</b><input type="number" inputmode="numeric" min="0" step="1000" data-r="amt" value="${r.amt ?? ''}" placeholder="단가 (원)" aria-label="${esc(n)} 단가"><select data-r="unit" aria-label="${esc(n)} 지급 기준"><option value="day"${r.unit !== 'dive' ? ' selected' : ''}>일당</option><option value="dive"${r.unit === 'dive' ? ' selected' : ''}>회당</option></select>
     <div class="acct"><input type="text" data-r="bank" value="${esc(r.bank || '')}" placeholder="은행" aria-label="${esc(n)} 은행" list="banks"><input type="text" inputmode="numeric" data-r="acct" value="${esc(r.acct || '')}" placeholder="계좌번호" aria-label="${esc(n)} 계좌번호"></div>
     ${(() => { const u = es.filter(e => e.who === n && !e.paid), t = u.reduce((a, e) => a + e.amt, 0); return r.acct ? `<button type="button" class="s cp" data-cp="${esc(n)}" data-amt="${t}">📋 계좌 복사${u.length ? ` · 미정산 ${u.length}건 ${won(t)}` : ''}</button>` : ''; })()}</div>`; }).join('') : '<p class="note">로그북에 잠수사 이름을 입력하거나 아래에서 추가하면 여기에 나타납니다.</p>';
+  wpaint(es);
   spaint(es);
 }
+// 잠수사별 인건비: pick a name to see that diver's labor cost (all time, by month); also filters the list below
+let WSEL = '';
+function wpaint(es) {
+  const names = [...new Set([...es.map(e => e.who), ...Object.keys(PY.rates)])].sort();
+  const sel = $('w-who'), w = $('p-who').value || (names.includes(WSEL) && !es.some(e => e.who === WSEL) ? WSEL : ''); WSEL = '';
+  sel.innerHTML = '<option value="">잠수사 선택</option>' + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join(''); sel.value = w;
+  if (!w) { $('w-box').innerHTML = names.length ? '<p class="note" style="margin:0">이름을 고르면 그 잠수사의 인건비 합계 · 지급 · 미지급 · 월별 내역이 나옵니다.</p>' : '<p class="note" style="margin:0">로그북에 잠수사 이름을 입력하고 저장하기를 누르면 여기에 나타납니다.</p>'; return; }
+  const my = es.filter(e => e.who === w), sm = a => a.reduce((t, e) => t + e.amt, 0), un = my.filter(e => !e.paid), pd = my.filter(e => e.paid), r = PY.rates[w] || {};
+  const mons = [...new Set(my.map(e => e.date.slice(0, 7)))].sort().reverse();
+  $('w-box').innerHTML = `<div class="stats"><div><b>${won(sm(my))}</b><span>총 인건비 · ${my.length}일 · 잠수 ${my.reduce((t, e) => t + e.dives, 0)}회</span></div><div class="inact"><b>${won(sm(un))}</b><span>미지급 ${un.length}건</span></div><div class="act"><b>${won(sm(pd))}</b><span>지급 완료 ${pd.length}건</span></div></div>
+    <p class="note" style="margin:0 0 6px">단가 ${r.amt ? won(r.amt) + (r.unit === 'dive' ? ' (회당)' : ' (일당)') : '미입력 — 아래 잠수사별 단가에서 넣으세요'}${r.acct ? ' · ' + esc((r.bank ? r.bank + ' ' : '') + r.acct) : ''}</p>
+    ${mons.map(mo => { const ms = my.filter(e => e.date.startsWith(mo)); return `<div class="mh"><span>${esc(mo)} · ${ms.length}일</span><span>미지급 ${won(sm(ms.filter(e => !e.paid)))} · 합계 ${won(sm(ms))}</span></div>`; }).join('') || '<p class="note">아직 저장된 잠수 기록이 없습니다.</p>'}
+    ${r.acct && un.length ? `<div class="lrow"><button type="button" class="s cp" data-cp="${esc(w)}" data-amt="${sm(un)}" style="flex:1">📋 계좌 복사 · 미지급 ${un.length}건 ${won(sm(un))}</button></div>` : ''}
+    ${my.length ? `<p class="note">아래 급여 정산 목록도 ${esc(w)} 님 기록만 보이도록 맞췄습니다.</p>` : ''}`;
+}
+$('w-who').addEventListener('change', () => { WSEL = $('w-who').value; $('p-who').value = WSEL; ppaint(); });
 // revenue: one entry per day per survey company, from the risk forms (해양조사 업체 + 날짜)
 function sentries(es) {
   const map = new Map();
