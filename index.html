@@ -191,6 +191,13 @@ a.s{font-size:14px;padding:0 12px;border-radius:8px;border:1px solid var(--line)
 #pv-pages img{width:100%;max-width:794px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .pvb{margin:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
 .pvb .s{flex:1}
+.sumg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.pc{border-radius:12px;padding:12px 14px;background:var(--bg);border-top:4px solid var(--sea)}.pc.in{border-top-color:#1d6fd6}.pc.out{border-top-color:var(--r)}.pc.net{border-top-color:var(--g)}
+.pc h3{margin:0 0 4px;font-size:16px}.pc h3 small{font-weight:400;font-size:13px;color:var(--mute);margin-left:4px}
+.pc b.big{display:block;font-size:26px;line-height:1.2}.pc.in b.big{color:light-dark(#1d6fd6,#7cb6ff)}.pc.out b.big{color:var(--r)}.pc.net b.big{color:var(--g)}
+.pc>small{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+.sl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}.sl small{display:block;font-size:12px;color:var(--mute)}.sl b{white-space:nowrap}
+.crew{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.crew span{font-size:13px;padding:4px 10px;border-radius:14px;font-weight:700}.crew .ok{background:light-dark(#e3f5ea,#0f2e1c);color:light-dark(#137a3e,#8be0ae)}.crew .no{background:light-dark(#fde8ea,#3a1218);color:light-dark(#b0101f,#ffb3bd)}
 .mh{font-size:14px;font-weight:700;color:var(--mute);padding:12px 2px 4px;display:flex;justify-content:space-between}
 .hctl{display:flex;gap:8px;margin-bottom:6px}.hctl input{flex:1;margin:0}.hctl select{flex:0 0 120px;margin:0}
 .pf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:6px}
@@ -318,6 +325,10 @@ input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);backg
 </main>
 
 <main id="v-pay" hidden>
+  <section id="p-sum-s">
+    <h2>한눈에 보기 <span class="prog">전체 기간 · 이 휴대폰에만 저장</span></h2>
+    <div id="p-sum"></div>
+  </section>
   <section>
     <h2>급여 정산 <span class="prog">이 휴대폰에만 저장 · 업체에 보내는 PDF에 들어가지 않음</span></h2>
     <div class="stats" id="p-stats"></div>
@@ -334,9 +345,10 @@ input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);backg
   <section id="p-sales">
     <h2>매출 · 수익 <span class="prog">회사 내부용 · 잠수사 정산 PDF에 들어가지 않음</span></h2>
     <div class="stats" id="s-stats"></div>
+    <div class="pf"><label class="f">업체 입금<select id="s-st"><option value="">전체</option><option value="no">미입금만</option><option value="yes">입금 완료만</option></select></label></div>
     <div id="s-fil" class="note" style="margin:0 0 6px"></div>
     <div id="s-list"></div>
-    <p class="note"><b>저장하기</b>로 확정한 위험 관리 양식의 해양조사 업체와 날짜로 매출이 자동으로 들어갑니다(같은 날·같은 업체는 1건). 인건비는 그날 잠수사 급여 합계이고, 수익 = 매출 − 인건비입니다. 매출 금액을 비워 두면 아래 업체 단가로 계산합니다.</p>
+    <p class="note"><b>저장하기</b>로 확정한 위험 관리 양식의 해양조사 업체와 날짜로 매출이 자동으로 들어갑니다(같은 날·같은 업체는 1건). 인건비는 그날 잠수사 급여 합계이고, 수익 = 매출 − 인건비입니다. 업체에서 돈이 들어오면 <b>미입금</b> 버튼을 눌러 <b>✓ 입금 완료</b>로 바꾸세요(입금일은 오늘로 들어가고 고칠 수 있습니다). 날짜마다 그날 잠수사 지급 상태(✓ 지급 · 미지급)도 함께 보입니다. 매출 금액을 비워 두면 아래 업체 단가로 계산합니다.</p>
     <h3>업체별 단가 (1일)</h3>
     <div id="s-orgs"></div>
   </section>
@@ -980,6 +992,8 @@ $('l-form').addEventListener('click', e => {
   lfill(); lpaint(); window.scrollTo({top: $('lg-1').offsetTop - 10, behavior: 'smooth'});
 });
 $('m-date').addEventListener('input', () => setTimeout(paintOrmLogs));
+// 작업 날짜를 쓰면 작성자 서명 날짜도 같은 날로 (서명 날짜는 따로 고칠 수 있음)
+['input', 'change'].forEach(ev => $('m-date').addEventListener(ev, () => { const d = $('m-date').value; if (!d || S.signDate === d) return; S.signDate = d; $('signDate').value = d; save(); }));
 $('l-form').addEventListener('click', e => {
   const b = e.target.closest('.chips button'); if (!b) return;
   const box = b.parentElement, k = box.dataset.k, v = b.dataset.v, l = L();
@@ -1176,32 +1190,52 @@ function sentries(es) {
   let dirty = false;
   for (const e of map.values()) { const it = PY.sales[e.key] || (PY.sales[e.key] = {}), snap = {date: e.date, org: e.org, sites: [...e.sites]}; if (JSON.stringify(it.snap) !== JSON.stringify(snap)) { it.snap = snap; dirty = true; } }
   if (dirty) pstore();
-  return [...map.values()].map(e => { const it = PY.sales[e.key] || {}, auto = orgPrice(e.org); return {...e, it, auto, amt: num(it.amt) ?? auto}; });
+  return [...map.values()].map(e => { const it = PY.sales[e.key] || {}, auto = orgPrice(e.org); return {...e, it, auto, amt: num(it.amt) ?? auto, rcv: !!it.rcv}; });
+}
+// 한눈에 보기: money still to come in from companies, still to pay out to divers, and what is left
+function psum(es, ss) {
+  const sm = a => a.reduce((t, e) => t + e.amt, 0), due = ss.filter(e => !e.rcv), owe = es.filter(e => !e.paid);
+  const byOrg = {}, byWho = {};
+  for (const e of due) (byOrg[e.org] = byOrg[e.org] || []).push(e);
+  for (const e of owe) (byWho[e.who] = byWho[e.who] || []).push(e);
+  const got = sm(ss.filter(e => e.rcv)), paid = sm(es.filter(e => e.paid));
+  const list = (o, f) => Object.entries(o).sort((a, b) => sm(b[1]) - sm(a[1])).map(([k, v]) => `<div class="sl"><span>${esc(k)}<small>${v.length}건 · ${esc(v.map(f).sort()[0].slice(5))}부터</small></span><b>${won(sm(v))}</b></div>`).join('');
+  $('p-sum').innerHTML = `<div class="sumg">
+    <div class="pc in"><h3>받을 돈 <small>업체 → 유에스오코리아</small></h3><b class="big">${won(sm(due))}</b><small>미입금 ${due.length}건 · 받은 돈 ${won(got)}</small>${due.length ? list(byOrg, e => e.date) : '<p class="note">미입금 없음 ✓</p>'}</div>
+    <div class="pc out"><h3>줄 돈 <small>유에스오코리아 → 잠수사</small></h3><b class="big">${won(sm(owe))}</b><small>미지급 ${owe.length}건 · 지급한 돈 ${won(paid)}</small>${owe.length ? list(byWho, e => e.date) : '<p class="note">미지급 없음 ✓</p>'}</div>
+    <div class="pc net"><h3>남는 돈 <small>매출 − 인건비</small></h3><b class="big">${won(sm(ss) - sm(es))}</b><small>매출 ${won(sm(ss))} · 인건비 ${won(sm(es))}</small><div class="sl"><span>지금 통장 기준<small>받은 돈 − 지급한 돈</small></span><b>${won(got - paid)}</b></div></div>
+  </div>`;
 }
 function spaint(es) {
   const m = $('p-mon').value, inM = d => !m || d.startsWith(m);
-  const ss = sentries(es).filter(e => inM(e.date)), cost = {};
-  for (const e of es) if (inM(e.date)) cost[e.date] = (cost[e.date] || 0) + e.amt;
-  const days = [...new Set([...ss.map(e => e.date), ...Object.keys(cost)])].sort((a, b) => a.localeCompare(b) * ($('p-ord').value === 'new' ? -1 : 1));
+  const all = sentries(es), sst = $('s-st').value, ss = all.filter(e => inM(e.date)), cost = {}, crew = {};
+  for (const e of es) if (inM(e.date)) { cost[e.date] = (cost[e.date] || 0) + e.amt; (crew[e.date] = crew[e.date] || []).push(e); }
+  psum(es, all);
+  const days = [...new Set([...ss.map(e => e.date), ...Object.keys(cost)])].filter(d => !sst || ss.some(e => e.date === d && (sst === 'yes') === e.rcv)).sort((a, b) => a.localeCompare(b) * ($('p-ord').value === 'new' ? -1 : 1));
   const rev = ss.reduce((t, e) => t + e.amt, 0), lab = Object.values(cost).reduce((t, v) => t + v, 0), pr = rev - lab;
-  $('s-stats').innerHTML = `<div><b>${won(rev)}</b><span>매출 ${ss.length}건</span></div><div class="inact"><b>${won(lab)}</b><span>인건비</span></div><div class="${pr >= 0 ? 'act' : 'inact'}"><b>${won(pr)}</b><span>수익</span></div>`;
+  const got = ss.filter(e => e.rcv), due = ss.filter(e => !e.rcv), sm = a => a.reduce((t, e) => t + e.amt, 0);
+  $('s-stats').innerHTML = `<div><b>${won(rev)}</b><span>매출 ${ss.length}건</span></div><div class="act"><b>${won(sm(got))}</b><span>업체 입금 완료 ${got.length}건</span></div><div class="inact"><b>${won(sm(due))}</b><span>업체 미입금 ${due.length}건</span></div><div class="inact"><b>${won(lab)}</b><span>인건비</span></div><div class="${pr >= 0 ? 'act' : 'inact'}"><b>${won(pr)}</b><span>수익 (매출 − 인건비)</span></div>`;
   $('s-fil').textContent = (m ? m + ' 기준' : '전체 기간 기준') + ' · 위의 월 선택을 따릅니다 (잠수사·상태 선택과는 상관없이 그날 전체 인건비)';
   let pm = '';
   $('s-list').innerHTML = days.length ? days.map(d => {
     const mo = d.slice(0, 7), dr = ss.filter(e => e.date === d), r = dr.reduce((t, e) => t + e.amt, 0), c = cost[d] || 0;
     let head = '';
     if (mo !== pm) { const ms = ss.filter(e => e.date.startsWith(mo)).reduce((t, e) => t + e.amt, 0), mc = Object.entries(cost).filter(([k]) => k.startsWith(mo)).reduce((t, [, v]) => t + v, 0); head = `<div class="mh"><span>${esc(mo)}</span><span>매출 ${won(ms)} · 수익 ${won(ms - mc)}</span></div>`; pm = mo; }
-    const orgs = dr.map(e => `<div class="row" data-key="${esc(e.key)}"><b style="flex:1 1 140px">${esc(e.org)}${e.gone ? ' <span style="color:var(--r);font-size:13px">양식 없음 · 기록 보존</span>' : ''}</b><span class="amt"><input type="number" inputmode="numeric" min="0" step="10000" data-s="amt" value="${e.it.amt ?? ''}" placeholder="${e.auto ? e.auto.toLocaleString('ko-KR') : '매출'}" aria-label="${esc(e.org)} ${esc(d)} 매출"><span>원</span></span>${e.gone ? '<button type="button" class="s" data-s="rm" style="min-height:44px">기록 삭제</button>' : ''}</div>`).join('');
+    const orgs = dr.map(e => `<div class="row" data-key="${esc(e.key)}"><b style="flex:1 1 140px">${esc(e.org)}${e.gone ? ' <span style="color:var(--r);font-size:13px">양식 없음 · 기록 보존</span>' : ''}</b><span class="amt"><input type="number" inputmode="numeric" min="0" step="10000" data-s="amt" value="${e.it.amt ?? ''}" placeholder="${e.auto ? e.auto.toLocaleString('ko-KR') : '매출'}" aria-label="${esc(e.org)} ${esc(d)} 매출"><span>원</span></span><button type="button" class="st${e.rcv ? ' on' : ''}" data-s="rcv">${e.rcv ? '✓ 입금 완료' : '미입금'}</button>${e.rcv ? `<label class="f" style="display:flex;align-items:center;gap:6px;flex:0 1 220px;white-space:nowrap">입금일<input type="date" data-s="rcvAt" value="${esc(e.it.rcvAt || '')}"></label>` : ''}${e.gone ? '<button type="button" class="s" data-s="rm" style="min-height:44px">기록 삭제</button>' : ''}</div>`).join('');
     return head + `<div class="pay sale"><div class="top"><b>${esc(d)}</b><span>${esc([...new Set(dr.flatMap(e => [...e.sites]))].join(', ') || (dr.length ? '' : '업체 미선택 — 위험 관리 양식에서 해양조사 업체를 고르세요'))}</span></div>${orgs}
+    ${(crew[d] || []).length ? `<div class="crew">${crew[d].map(x => `<span class="${x.paid ? 'ok' : 'no'}">${esc(x.who)} ${won(x.amt)} · ${x.paid ? '✓ 지급' + (x.it.paidAt ? ' ' + esc(x.it.paidAt.slice(5)) : '') : '미지급'}</span>`).join('')}</div>` : ''}
     <div class="row"><span class="v">매출<b>${won(r)}</b></span><span class="v">인건비<b class="m">${won(c)}</b></span><span class="v">수익<b class="${r - c >= 0 ? 'p' : 'm'}">${won(r - c)}</b></span></div></div>`;
   }).join('') : '<p class="note">아직 매출 기록이 없습니다. 위험 관리 양식에서 날짜와 해양조사 업체를 고르면 자동으로 생깁니다.</p>';
   $('s-orgs').innerHTML = [...new Set([...ORGS.map(x => x[0]), ...Object.keys(PY.orgs)])].map(o => `<div class="rate" data-org="${esc(o)}"><b>${esc(o)}</b><input type="number" inputmode="numeric" min="0" step="10000" data-o="amt" value="${orgPrice(o)}" aria-label="${esc(o)} 1일 단가"><span>원</span></div>`).join('');
 }
 $('s-list').addEventListener('change', e => {
+  if (e.target.dataset.s === 'rcvAt') { const it = PY.sales[e.target.closest('.row').dataset.key] || {}; if (e.target.value) it.rcvAt = e.target.value; else delete it.rcvAt; pstore(); ppaint(); return; }
   if (e.target.dataset.s !== 'amt') return; const it = PY.sales[e.target.closest('.row').dataset.key] || {}, v = e.target.value.trim();
   if (v === '') delete it.amt; else it.amt = num(v); pstore(); ppaint();
 });
 $('s-list').addEventListener('click', e => {
+  const rc = e.target.closest('[data-s="rcv"]');
+  if (rc) { const k = rc.closest('.row').dataset.key, it = PY.sales[k] || (PY.sales[k] = {}); it.rcv = !it.rcv; if (it.rcv && !it.rcvAt) it.rcvAt = today(); if (!it.rcv) delete it.rcvAt; pstore(); ppaint(); toast(it.rcv ? '업체 입금 완료로 바꿨습니다 · 입금일 ' + it.rcvAt : '미입금으로 되돌렸습니다'); return; }
   const rm = e.target.closest('[data-s="rm"]'); if (!rm) return;
   if (!rm.dataset.sure) { rm.dataset.sure = 1; rm.textContent = '정말 삭제'; return; }
   delete PY.sales[rm.closest('.row').dataset.key]; pstore(); ppaint(); toast('매출 기록을 삭제했습니다');
@@ -1249,7 +1283,7 @@ $('p-rates').addEventListener('change', e => {
 // bank/account edits repaint only after leaving the rate list, so moving between the two boxes keeps focus
 let prDirty = false;
 $('p-rates').addEventListener('focusout', () => setTimeout(() => { if (prDirty && !$('p-rates').contains(document.activeElement)) { prDirty = false; ppaint(); } }, 0));
-['p-who', 'p-mon', 'p-st'].forEach(id => $(id).addEventListener('change', ppaint));
+['p-who', 'p-mon', 'p-st', 's-st'].forEach(id => $(id).addEventListener('change', ppaint));
 $('p-ord').addEventListener('change', () => { ordSave(); ppaint(); });
 $('p-fil').addEventListener('click', e => { if (e.target.id !== 'p-all') return; $('p-who').value = $('p-mon').value = $('p-st').value = ''; ppaint(); });
 $('p-add').addEventListener('click', () => {
