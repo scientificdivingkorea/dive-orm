@@ -289,7 +289,7 @@ input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);backg
     <div class="hctl"><input type="text" id="h-q" placeholder="🔍 날짜 · 지점 · 작업명 · 작성자" aria-label="위험 관리 기록 찾기"><select id="h-ord" aria-label="정렬"><option value="old">오래된 순</option><option value="new">최신 순</option></select></div>
     <div id="h-list"></div>
     <div class="lrow"><button class="s pri" id="h-new" type="button">＋ 새 위험 관리 작성</button></div>
-    <p class="note">아래 <b>저장하기</b>(위험 관리·로그북 화면 어디서든)를 누르면 위험 관리와 로그가 확정되어 여기에 날짜순으로 남고, 그때 급여 정산·매출에 반영됩니다. 작성 중인 내용은 이 휴대폰에 임시 저장만 됩니다. 기록을 누르면 PDF 모양 그대로 볼 수 있고, 그 화면에서 PDF로 저장 · 공유하거나 열어서 수정할 수 있습니다.</p>
+    <p class="note">위험 관리 화면에서 <b>저장하기</b>를 누르면 이 양식이 여기에 날짜순으로 남고, 그 정보를 가지고 로그북 작성 화면으로 넘어갑니다. 로그북에서 <b>저장하기</b>를 누르면 로그가 확정되어 급여 정산·매출에 반영되고 새 작성 화면으로 바뀝니다. 작성 중인 내용은 이 휴대폰에 임시 저장만 됩니다. 기록을 누르면 PDF 모양 그대로 볼 수 있고, 그 화면에서 PDF로 저장 · 공유하거나 열어서 수정할 수 있습니다.</p>
   </section>
 </main>
 
@@ -1319,7 +1319,7 @@ function finish() {
   const a = document.activeElement; if (a && a.blur && a !== document.body) a.blur();
   setTimeout(() => {
     // only the log that belongs to this risk form (linked, or same day and not tied to another form) is saved with it
-    const l0 = L(), l = l0 && lhas(l0) && (l0.orm === S.id || (!l0.orm && (!used(S) || !l0.date || !S.meta.date || l0.date === S.meta.date))) ? l0 : null;
+    const l0 = L(), l = l0 && lhas(l0) && (l0.orm === S.id || !used(S) || (!l0.orm && (!l0.date || !S.meta.date || l0.date === S.meta.date))) ? l0 : null;
     if (!used(S) && !l) { toast('작성된 내용이 없습니다'); return; }
     if (l && lhas(l) && used(S) && !l.orm) l.orm = S.id;
     if (lhas(l) && !(l.diver || l.buddy)) { if (!confirm('로그에 잠수사 1·2 이름이 없어 급여 정산에 기록되지 않습니다.\n그래도 저장할까요?')) return; }
@@ -1338,7 +1338,19 @@ function finish() {
   }, 60);
 }
 $('l-finish').addEventListener('click', finish);
-$('o-finish').addEventListener('click', finish);
+// 위험 관리 저장하기: keep the form in the history, then carry it into its log and open the logbook
+$('o-finish').addEventListener('click', () => {
+  const a = document.activeElement; if (a && a.blur && a !== document.body) a.blur();
+  setTimeout(() => {
+    if (!used(S)) { toast('작성된 내용이 없습니다'); return; }
+    if (LB.logs.some(x => x.orm === S.id && x.done)) return finish();
+    if (!S.done && !confirm(`위험 관리를 저장하고 로그북 작성으로 넘어갈까요?\n\n· ${(S.meta.date || '') + ' ' + (S.meta.site || '')}\n\n날짜·장소·작업·감독 정보가 로그북에 자동으로 들어갑니다. 로그북을 다 쓰고 저장하기를 누르면 급여 정산에 반영되고 새 작성 화면으로 바뀝니다.`)) return;
+    S.done = S.done || Date.now(); flush();
+    try { sessionStorage.setItem('dive-orm:open', keyOf(S.id)); } catch (e) {}
+    location.hash = '#logbook'; window.scrollTo(0, 0);
+    setTimeout(() => toast('✓ 위험 관리 저장 완료 · 이어서 로그북을 작성하세요'), 300);
+  }, 60);
+});
 try { const m = sessionStorage.getItem('dive-msg'); if (m) { sessionStorage.removeItem('dive-msg'); setTimeout(() => toast(m), 400); } } catch (e) {}
 window.addEventListener('hashchange', view);
 if (window.claude?.use) $('o-print').hidden = true;

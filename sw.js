@@ -1,5 +1,5 @@
 // 오프라인에서도 열리게 하고, 인터넷이 되면 항상 최신 버전을 먼저 받아옵니다.
-const VERSION = 'cc962d0533';
+const VERSION = '9e0907cbb6';
 const CACHE = 'dive-orm-' + VERSION;
 const CORE = ['./', './index.html', './pwa.js', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
