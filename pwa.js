@@ -25,7 +25,7 @@
         cur.logs.forEach(function (l) { ids[l.id] = 1; });
         (inc.logs || []).forEach(function (l) {
           if (!l || !l.id || ids[l.id]) return;
-          if (!l.done && (l.tin || l.tout || l.diver || l.buddy || l.maxd || l.site || l.sigD || l.sigB)) l.done = l.u || Date.now();
+          if (!l.done && (l.tin || l.tout || l.diver || l.buddy || l.maxd || l.site || l.sigD || l.sigB || (Array.isArray(l.ex) && l.ex.length))) l.done = l.u || Date.now();
           cur.logs.push(l); ids[l.id] = 1; n.log++;
         });
         localStorage.setItem(k, JSON.stringify(cur));

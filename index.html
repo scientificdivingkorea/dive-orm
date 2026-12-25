@@ -176,6 +176,9 @@ a.s{font-size:14px;padding:0 12px;border-radius:8px;border:1px solid var(--line)
 .hrow .ho{flex:1;display:flex;gap:10px;align-items:center;text-align:left;font:inherit;color:var(--ink);background:none;border:0;padding:6px 0;min-height:48px}
 .hrow .gs{flex:none;min-width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:16px}
 .hrow .t{flex:1;font-size:15px}.hrow .t small{display:block;color:var(--mute);font-size:13px}
+.dtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.dtabs button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.dtabs button.on{background:var(--sea);color:#fff;border-color:var(--sea)}.dtabs button[data-dadd]{border-style:dashed;color:light-dark(var(--sea),#7cc4ff)}.dtabs button.del{font-weight:400;font-size:14px;color:var(--r);margin-left:auto}
+.dwarn{margin-top:10px;padding:10px 12px;border-radius:10px;background:light-dark(#fff4dc,#3a2a08);color:light-dark(#8a5a00,#ffd37a);font-size:14px;font-weight:700}
+#rep table.dvt{font-size:11.5px;table-layout:auto;margin-top:4px}#rep .dvt th{text-align:center;padding:4px 4px;white-space:nowrap}#rep .dvt td{text-align:center;vertical-align:middle;padding:5px 4px}#rep .dvt td.c{font-weight:700;color:#0a3d62}#rep .dvt tr.sum td{background:#eef3f7;font-weight:700}
 .draft{color:var(--a);font-weight:700;font-size:13px;white-space:nowrap}
 .hrow .cur{color:var(--sea);font-weight:700;font-size:13px}
 .hrow .hd{flex:none;min-height:40px;font-size:13px}
@@ -847,15 +850,14 @@ $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').cl
 /* ---------------- 잠수 로그북 ---------------- */
 // Required content follows AAUS Standards 2.70 (personal diving log) + AAUS statistics categories
 const LF = [
-  {g:'기본 정보', f:[['no','로그 번호','num'],['date','날짜','date'],['tin','입수 시각','time'],['tout','출수 시각','time'],['dur','잠수 시간','calc'],['si','수면 휴식 시간 (분)','num']]},
+  {g:'기본 정보', f:[['no','로그 번호','num'],['date','날짜','date']]},
+  {g:'잠수 회차', dive:true, f:[['tin','입수 시각','time'],['tout','출수 시각','time'],['dur','잠수 시간','calc'],['si','수면 휴식 시간 (분)','num'],['maxd','최대 수심 (m)','num'],['avgd','평균 수심 (m)','num'],['stop','안전정지 / 감압정지'],['rgs','반복잠수 그룹 (입수 전 → 후)'],['pst','시작 압력 (bar)','num'],['pend','종료 압력 (bar)','num']]},
   {g:'잠수사', f:[['diver','잠수사 1'],['buddy','잠수사 2'],['sup','잠수 감독 / 현장 책임자'],['org','소속 기관']]},
   {g:'장소', f:[['proj','프로젝트 / 조사명'],['site','잠수 지점'],['gps','위도 · 경도','gps'],['platform','입수 방법','sel',['','해안','선박','부두·항만','기타']]]},
   {g:'잠수 분류', f:[['cls','잠수 구분','seg',['과학잠수','훈련·숙련도 유지']],['mode','잠수 방식','seg',['개방식 스쿠버','표면공급식','후카','재호흡기']],['gas','호흡 기체','seg',['공기','나이트록스','혼합기체']],['fo2','산소 비율 (%)','num'],['deco','감압 계산 방법','seg',['다이브 컴퓨터','다이브 테이블','PC 감압 소프트웨어']],['comp','사용한 컴퓨터 / 테이블'],['env','특수 환경 (해당 시)','multi',['감압 잠수','오버헤드','블루워터','얼음·극지','포화','수조']]]},
   {g:'작업 내용', f:[['task','작업 종류','multi',['조사·관찰','샘플 채집','사진·영상','장비 설치·회수','수중 측량','교육·훈련','기타']],['taskd','작업 상세','text']]},
-  {g:'잠수 프로필', f:[['maxd','최대 수심 (m)','num'],['avgd','평균 수심 (m)','num'],['stop','안전정지 / 감압정지'],['rgs','반복잠수 그룹 (입수 전 → 후)']]},
-  {g:'기체 사용', f:[['cyl','실린더 용량 (L)','num'],['pst','시작 압력 (bar)','num'],['pend','종료 압력 (bar)','num']]},
   {g:'환경 조건', f:[['wts','수면 수온 (°C)','num'],['wtb','바닥 수온 (°C)','num'],['vis','시야 (m)','num'],['wave','파고 (m)','num'],['cur','조류','seg',['없음','약함','보통','강함']],['wx','날씨 · 바람'],['bottom','바닥 지형 / 저질']]},
-  {g:'장비', f:[['suit','슈트 종류 / 두께'],['wt','웨이트 (kg)','num'],['gear','기타 장비']]},
+  {g:'장비', f:[['suit','슈트 종류 / 두께'],['wt','웨이트 (kg)','num'],['cyl','실린더 용량 (L)','num'],['gear','기타 장비']]},
   {g:'사고 · 이상 보고', f:[['inc','사고 또는 이상 징후','seg',['없음','있음 (아차사고 포함)']],['itype','유형','multi',['감압병·AGE (재압 치료)','압력 손상','부상','질병','익수·저산소','산소 중독','이산화탄소 중독','장비 고장','기타']],['idesc','상세 보고: 상황, 증상, 발현 수심·시각, 조치와 결과','text']]},
   {g:'비고', f:[['note','메모','text']]}
 ];
@@ -879,7 +881,19 @@ function lforkOld(l) {
 }
 const lsave = () => { const l = L(); if (l) { lforkOld(l); l.u = Date.now(); } lstore(); lpaint(); };
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? null : n; };
-const mins = l => { const p = s => /^\d\d:\d\d$/.test(s || '') ? +s.slice(0, 2) * 60 + +s.slice(3) : null; const a = p(l.tin), b = p(l.tout); return a === null || b === null ? null : (b - a + 1440) % 1440; };
+// one log = one day; dive 1 lives on the log itself, dives 2… in l.ex (same keys)
+const PD = ['tin','tout','si','maxd','avgd','stop','rgs','pst','pend'];
+const hm = s => /^\d\d:\d\d$/.test(s || '') ? +s.slice(0, 2) * 60 + +s.slice(3) : null;
+const dvs = l => l ? [l, ...(l.ex || [])] : [];
+const dmin = d => { const a = hm(d.tin), b = hm(d.tout); return a === null || b === null ? null : (b - a + 1440) % 1440; };
+const mins = l => { const v = dvs(l).map(dmin).filter(x => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+const ndv = l => dvs(l).length;
+const maxD = l => { const v = dvs(l).map(d => num(d.maxd)).filter(x => x !== null); return v.length ? Math.max(...v) : null; };
+// surface interval: dive 2… from the previous exit, dive 1 as typed
+const siOf = (l, i) => { const d = dvs(l); if (!i) return num(l.si); const a = hm(d[i - 1].tout), b = hm(d[i].tin); return a === null || b === null ? null : (b - a + 1440) % 1440; };
+const dwarn = (l, i) => { const d = dvs(l), w = []; if (i) { const s = siOf(l, i); if (s !== null && s < 10) w.push(`수면 휴식 ${s}분 — 10분 미만입니다`); const a = num(d[i - 1].maxd), b = num(d[i].maxd); if (a !== null && b !== null && b > a) w.push('앞 회차보다 깊습니다 — 가장 깊은 잠수를 먼저 하는 것이 권장됩니다'); } return w; };
+let DI = 0;
+const D = () => { const l = L(); return dvs(l)[Math.min(DI, ndv(l) - 1)]; };
 const hasInc = l => l.inc && l.inc !== '없음';
 const sorted = () => [...LB.logs].sort((a, b) => (num(b.no) || 0) - (num(a.no) || 0) || (b.date || '').localeCompare(a.date || ''));
 
@@ -902,42 +916,69 @@ function lfield([k, label, type, opts]) {
   const t = type === 'date' ? 'date' : type === 'time' ? 'time' : 'text';
   return `<label class="f" id="w-${k}">${label}<input type="${t}" id="${id}" data-k="${k}"${type === 'num' ? ' inputmode="decimal"' : ''}></label>`;
 }
-$('l-form').innerHTML = LF.map((g, gi) => `<section id="lg-${gi}"><h2>${g.g}</h2><div class="grid">${g.f.map(lfield).join('')}</div>${gi === 0 ? '<div class="calc" id="l-calc"></div>' : ''}${gi === 6 ? '<div class="calc" id="l-gas"></div>' : ''}</section>`).join('');
+$('l-form').innerHTML = LF.map((g, gi) => `<section id="lg-${gi}"><h2>${g.g}${g.dive ? ' <span class="prog" id="l-dsum"></span>' : ''}</h2>${g.dive ? '<div class="dtabs" id="l-dtabs"></div>' : ''}<div class="grid">${g.f.map(lfield).join('')}</div>${g.dive ? '<div class="dwarn" id="l-dwarn" hidden></div><div class="calc" id="l-calc"></div><div class="calc" id="l-gas"></div>' : ''}</section>`).join('');
+const LINC = LF.findIndex(g => g.f.some(f => f[0] === 'inc'));
+function ltabs() {
+  const l = L(), n = ndv(l); if (DI >= n) DI = n - 1;
+  $('l-dtabs').innerHTML = dvs(l).map((d, i) => `<button type="button" data-di="${i}" class="${i === DI ? 'on' : ''}" aria-pressed="${i === DI}">${i + 1}회차${dmin(d) !== null ? ` · ${dmin(d)}분` : ''}${dwarn(l, i).length ? ' ⚠' : ''}</button>`).join('')
+    + `<button type="button" data-dadd>＋ 회차 추가</button>${DI ? `<button type="button" data-ddel class="del">${DI + 1}회차 삭제</button>` : ''}`;
+}
 
 function lfill() {
-  const l = L();
+  const l = L(), d = D();
+  ltabs();
   for (const [k, , type] of LALL) {
+    if (PD.includes(k)) { const el = $('l-' + k); if (!el) continue; const v = k === 'si' && DI ? (siOf(l, DI) ?? '') : (d[k] ?? ''); if (el.value !== String(v)) el.value = v; el.readOnly = k === 'si' && DI > 0; continue; }
     if (type === 'seg' || type === 'multi') {
       document.querySelectorAll(`.chips[data-k="${k}"] button`).forEach(b => { const on = type === 'seg' ? l[k] === b.dataset.v : (l[k] || []).includes(b.dataset.v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     } else if (type !== 'calc') { const el = $('l-' + k); if (el && el.value !== (l[k] ?? '')) el.value = l[k] ?? ''; }
   }
   $('w-fo2').hidden = l.gas === '공기';
   $('w-itype').hidden = $('w-idesc').hidden = !hasInc(l);
-  $('lg-9').classList.toggle('inc', hasInc(l));
+  $('lg-' + LINC).classList.toggle('inc', hasInc(l));
+  $('w-si').firstChild.textContent = DI ? '수면 휴식 시간 (분, 앞 회차 출수부터 자동)' : '수면 휴식 시간 (분)';
 }
 function lpaint() {
-  const l = L(), all = LB.logs.filter(x => x.done), m = mins(l);
-  const tot = all.reduce((a, x) => a + (mins(x) || 0), 0);
-  const deep = Math.max(0, ...all.map(x => num(x.maxd) || 0));
+  const l = L(), all = LB.logs.filter(x => x.done), m = mins(l), d = D(), dm = dmin(d);
+  const tot = all.reduce((a, x) => a + (mins(x) || 0), 0), cnt = all.reduce((a, x) => a + ndv(x), 0);
+  const deep = Math.max(0, ...all.map(x => maxD(x) || 0));
   const yr = new Date(); yr.setFullYear(yr.getFullYear() - 1);
   const ys = yr.getFullYear() + '-' + String(yr.getMonth() + 1).padStart(2, '0') + '-' + String(yr.getDate()).padStart(2, '0');
-  const n12 = all.filter(x => (x.date || '') >= ys).length;
-  $('l-stats').innerHTML = `<div><b>${all.length}</b><span>총 잠수</span></div><div><b>${Math.floor(tot / 60)}h ${tot % 60}m</b><span>총 잠수 시간</span></div><div><b>${deep || '-'}${deep ? 'm' : ''}</b><span>최대 수심</span></div><div class="${n12 >= 12 ? 'act' : 'inact'}"><b>${n12}</b><span>최근 12개월 (활동 기준 12회)</span></div>`;
+  const n12 = all.filter(x => (x.date || '') >= ys).reduce((a, x) => a + ndv(x), 0);
+  $('l-stats').innerHTML = `<div><b>${cnt}</b><span>총 잠수 (${all.length}일)</span></div><div><b>${Math.floor(tot / 60)}h ${tot % 60}m</b><span>총 잠수 시간</span></div><div><b>${deep || '-'}${deep ? 'm' : ''}</b><span>최대 수심</span></div><div class="${n12 >= 12 ? 'act' : 'inact'}"><b>${n12}</b><span>최근 12개월 (활동 기준 12회)</span></div>`;
   const q = ($('l-q').value || '').trim().toLowerCase();
   const la = $('l-ord').value !== 'new';
   const lq = LB.logs.filter(x => lhas(x) && (x.done || x.id !== LB.cur)).sort((a, b) => ((a.date || '').localeCompare(b.date || '') || (num(a.no) || 0) - (num(b.no) || 0)) * (la ? 1 : -1)).filter(x => !q || [x.no, x.date, x.site, x.proj, x.diver, x.buddy, x.sup].join(' ').toLowerCase().includes(q));
   let lm = '';
   $('l-list').innerHTML = lq.map(x => { const mo = (x.date || '날짜 없음').slice(0, 7), head = mo !== lm ? `<div class="mh"><span>${esc(mo)}</span><span>${lq.filter(y => (y.date || '날짜 없음').slice(0, 7) === mo).length}회</span></div>` : ''; lm = mo;
-    return head + `<div class="lr"><button type="button" data-id="${esc(x.id)}" class="${x.id === LB.cur ? 'on' : ''}"><span class="n">#${esc(x.no)}</span><span>${esc(x.date)} ${esc(x.site || '지점 미입력')}${x.done ? '' : ' <span class="draft">저장 전</span>'}${hasInc(x) ? ' <span class="bad">· 사고</span>' : ''}<small style="display:block;color:var(--mute);font-size:13px">${esc([x.diver, x.buddy].filter(Boolean).join(' · ') || '잠수사 미입력')}</small></span><span class="x">${x.maxd ? esc(x.maxd) + 'm' : '-'} · ${mins(x) ?? '-'}분</span></button><button type="button" class="pv" data-pv="${esc(x.id)}" aria-label="#${esc(x.no)} PDF 보기">📄 보기</button></div>`; }).join('') || '<p class="note">찾는 로그가 없습니다.</p>';
-  const used = num(l.pst) !== null && num(l.pend) !== null ? num(l.pst) - num(l.pend) : null;
-  $('l-dur').value = m === null ? '' : m + '분';
-  $('l-calc').innerHTML = `잠수 시간 (수면~수면) <b>${m === null ? '입수·출수 시각 입력' : m + '분'}</b>`;
-  $('l-gas').innerHTML = `기체 사용 <b>${used === null ? '-' : used + ' bar'}</b>${used !== null && num(l.cyl) ? ` · 약 <b>${Math.round(used * num(l.cyl))} L</b>` : ''}${used !== null && num(l.cyl) && m && num(l.avgd) ? ` · 표면 소모율 약 <b>${(used * num(l.cyl) / m / (num(l.avgd) / 10 + 1)).toFixed(1)} L/분</b>` : ''}`;
+    return head + `<div class="lr"><button type="button" data-id="${esc(x.id)}" class="${x.id === LB.cur ? 'on' : ''}"><span class="n">#${esc(x.no)}</span><span>${esc(x.date)} ${esc(x.site || '지점 미입력')}${x.done ? '' : ' <span class="draft">저장 전</span>'}${hasInc(x) ? ' <span class="bad">· 사고</span>' : ''}<small style="display:block;color:var(--mute);font-size:13px">${esc([x.diver, x.buddy].filter(Boolean).join(' · ') || '잠수사 미입력')}</small></span><span class="x">${ndv(x) > 1 ? ndv(x) + '회 · ' : ''}${maxD(x) !== null ? maxD(x) + 'm' : '-'} · ${mins(x) ?? '-'}분</span></button><button type="button" class="pv" data-pv="${esc(x.id)}" aria-label="#${esc(x.no)} PDF 보기">📄 보기</button></div>`; }).join('') || '<p class="note">찾는 로그가 없습니다.</p>';
+  const used = num(d.pst) !== null && num(d.pend) !== null ? num(d.pst) - num(d.pend) : null;
+  $('l-dur').value = dm === null ? '' : dm + '분';
+  if (DI) { const sv = siOf(l, DI); $('l-si').value = sv ?? ''; }
+  ltabs();
+  const w = dwarn(l, DI); $('l-dwarn').hidden = !w.length; $('l-dwarn').innerHTML = w.map(x => '⚠ ' + esc(x)).join('<br>');
+  $('l-dsum').textContent = `${ndv(l)}회 · 하루 합계 ${m === null ? '-' : m + '분'}`;
+  $('l-calc').innerHTML = `${DI + 1}회차 잠수 시간 (수면~수면) <b>${dm === null ? '입수·출수 시각 입력' : dm + '분'}</b>${ndv(l) > 1 ? ` · 하루 ${ndv(l)}회 합계 <b>${m === null ? '-' : m + '분'}</b>` : ''}`;
+  $('l-gas').innerHTML = `${DI + 1}회차 기체 사용 <b>${used === null ? '-' : used + ' bar'}</b>${used !== null && num(l.cyl) ? ` · 약 <b>${Math.round(used * num(l.cyl))} L</b>` : ''}${used !== null && num(l.cyl) && dm && num(d.avgd) ? ` · 표면 소모율 약 <b>${(used * num(l.cyl) / dm / (num(d.avgd) / 10 + 1)).toFixed(1)} L/분</b>` : ''}`;
   $('lb-no').textContent = l.no || '-';
   $('lb-t').textContent = `${l.date || ''} ${l.site || ''}`.trim() || '로그';
-  $('lb-c').textContent = `${m === null ? '-' : m + '분'} · ${l.maxd ? l.maxd + 'm' : '수심 -'}${hasInc(l) ? ' · 사고 보고' : ''}`;
+  $('lb-c').textContent = `${ndv(l) > 1 ? ndv(l) + '회 · ' : ''}${m === null ? '-' : m + '분'} · ${maxD(l) !== null ? maxD(l) + 'm' : '수심 -'}${hasInc(l) ? ' · 사고 보고' : ''}`;
 }
-$('l-form').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; L()[k] = e.target.value; lsave(); });
+$('l-form').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; (PD.includes(k) ? D() : L())[k] = e.target.value; lsave(); });
+$('l-form').addEventListener('click', e => {
+  const t = e.target.closest('[data-di],[data-dadd],[data-ddel]'); if (!t) return;
+  const l = L();
+  if (t.dataset.di !== undefined) DI = +t.dataset.di;
+  else if (t.dataset.dadd !== undefined) {
+    const p = dvs(l)[ndv(l) - 1], g = String(p.rgs || '').split(/→|->/).pop().trim(), n = {};
+    if (g && /→|->/.test(p.rgs || '')) n.rgs = g + ' → ';
+    (l.ex = l.ex || []).push(n); DI = ndv(l) - 1; lsave(); toast(`${DI + 1}회차를 추가했습니다 — 작업 정보는 그대로, 시각·수심·기체만 쓰면 됩니다`);
+  } else if (t.dataset.ddel !== undefined) {
+    if (!confirm(`${DI + 1}회차 기록을 지울까요?`)) return;
+    l.ex.splice(DI - 1, 1); DI--; lsave();
+  }
+  lfill(); lpaint(); window.scrollTo({top: $('lg-1').offsetTop - 10, behavior: 'smooth'});
+});
 $('m-date').addEventListener('input', () => setTimeout(paintOrmLogs));
 $('l-form').addEventListener('click', e => {
   const b = e.target.closest('.chips button'); if (!b) return;
@@ -952,14 +993,14 @@ $('l-gpsb').addEventListener('click', () => {
   navigator.geolocation.getCurrentPosition(p => { L().gps = p.coords.latitude.toFixed(5) + ', ' + p.coords.longitude.toFixed(5); lfill(); lsave(); toast('위치를 넣었습니다'); }, () => toast('위치를 가져올 수 없습니다. 직접 입력하세요.'), {enableHighAccuracy: true, timeout: 10000});
 });
 const sizeD = pad('lsigD', 'sigD', L, lsave), sizeB = pad('lsigB', 'sigB', L, lsave);
-const lopen = id => { LB.cur = id; lstore(); lfill(); lpaint(); sizeD(); sizeB(); };
+const lopen = id => { LB.cur = id; DI = 0; lstore(); lfill(); lpaint(); sizeD(); sizeB(); };
 $('l-q').addEventListener('input', () => lpaint());
 $('l-ord').addEventListener('change', () => { ordSave(); lpaint(); });
 $('l-list').addEventListener('click', e => { const v = e.target.closest('[data-pv]');
   if (v) { const id = v.dataset.pv, l = LB.logs.find(x => x.id === id); preview(`잠수 로그 #${l.no} · ${l.date || ''} ${l.site || ''}`.trim(), () => { const k = LB.cur; LB.cur = id; try { logReport(); } finally { LB.cur = k; } }, `잠수로그_${l.no || ''}_${l.date || today()}.pdf`, () => { lopen(id); scrollTo({top: $('l-form').offsetTop - 10}); }); return; }
   const b = e.target.closest('button[data-id]'); if (b) { LKEEP.add(b.dataset.id); lopen(b.dataset.id); scrollTo({top: $('l-form').offsetTop - 10}); } });
 $('l-new').addEventListener('click', () => { lnew(); lstore(); lopen(LB.cur); toast('새 로그 #' + L().no + ' — 지난 로그의 잠수사·장소·장비를 미리 채웠습니다'); });
-const lhas = l => !!(l && (l.tin || l.tout || l.diver || l.buddy || l.maxd || l.site || l.sigD || l.sigB));
+const lhas = l => !!(l && ((l.ex && l.ex.length) || l.tin || l.tout || l.diver || l.buddy || l.maxd || l.site || l.sigD || l.sigB));
 $('l-orm').addEventListener('click', () => {
   const m = S.meta, map = {site: m.site, date: m.date, sup: m.lead, org: m.org, proj: m.project};
   // the open log belongs to another day: keep it and fill a new log instead
@@ -1013,11 +1054,12 @@ function kvRows(fs) {
 }
 // log content in keep-together blocks; withTitle = attached under the risk form
 function logBody(l, withTitle) {
-  const m = mins(l);
-  const skip = new Set(['no', 'fo2', 'itype', 'idesc', 'inc', 'note']);
-  const big = `<div class="big"><div>최대 수심<b>${l.maxd ? esc(l.maxd) + ' m' : '-'}</b></div><div>잠수 시간<b>${m === null ? '-' : m + ' 분'}</b></div><div>바닥 수온<b>${l.wtb ? esc(l.wtb) + ' °C' : '-'}</b></div><div>시야<b>${l.vis ? esc(l.vis) + ' m' : '-'}</b></div></div>`;
+  const m = mins(l), n = ndv(l), md = maxD(l);
+  const skip = new Set(['no', 'date', 'fo2', 'itype', 'idesc', 'inc', 'note']);
+  const big = `<div class="big"><div>최대 수심<b>${md !== null ? md + ' m' : '-'}</b></div><div>${n > 1 ? `총 잠수 시간 (${n}회)` : '잠수 시간'}<b>${m === null ? '-' : m + ' 분'}</b></div><div>바닥 수온<b>${l.wtb ? esc(l.wtb) + ' °C' : '-'}</b></div><div>시야<b>${l.vis ? esc(l.vis) + ' m' : '-'}</b></div></div>`;
   return (withTitle ? `<div class="k lh pb"><h4>잠수 로그북 · #${esc(l.no)}</h4><div style="color:#333">${esc(l.date)} · ${esc(l.site || '지점 미입력')} · 잠수사 1 ${esc(l.diver || '-')} · 잠수사 2 ${esc(l.buddy || '-')}</div>${big}</div>` : `<div class="k">${big}</div>`)
-    + LF.slice(0, 9).map(g => `<div class="k"><h4>${g.g}</h4><div class="kv">${kvRows(g.f.filter(([k]) => !skip.has(k))).map(([k, lab, t, w]) => `<div class="${w ? 'w' : ''}"><b>${lab}</b><span>${esc(k === 'gas' && l.gas !== '공기' && l.fo2 ? l.gas + ' (O₂ ' + l.fo2 + '%)' : v(l, k)) || '-'}</span></div>`).join('')}</div></div>`).join('')
+    + `<div class="k"><h4>잠수 기록 · ${esc(l.date || '')} · 하루 ${n}회</h4><table class="dvt"><tr><th>회차</th><th>입수</th><th>출수</th><th>잠수 시간</th><th>수면 휴식</th><th>최대 / 평균 수심</th><th>안전·감압정지</th><th>반복 그룹</th><th>압력 (bar)</th><th>기체 사용</th></tr>${dvs(l).map((d, i) => { const dm = dmin(d), si = siOf(l, i), u = num(d.pst) !== null && num(d.pend) !== null ? num(d.pst) - num(d.pend) : null; return `<tr><td class="c">${i + 1}</td><td>${esc(d.tin) || '-'}</td><td>${esc(d.tout) || '-'}</td><td><b>${dm === null ? '-' : dm + '분'}</b></td><td>${si === null ? '-' : si + '분'}</td><td>${esc(d.maxd) || '-'} / ${esc(d.avgd) || '-'} m</td><td>${esc(d.stop) || '-'}</td><td>${esc(d.rgs) || '-'}</td><td>${esc(d.pst) || '-'} → ${esc(d.pend) || '-'}</td><td>${u === null ? '-' : u + ' bar' + (num(l.cyl) ? ' · ' + Math.round(u * num(l.cyl)) + 'L' : '')}</td></tr>`; }).join('')}${n > 1 ? `<tr class="sum"><td class="c">합계</td><td>${esc(l.tin) || '-'}</td><td>${esc(dvs(l)[n - 1].tout) || '-'}</td><td><b>${m === null ? '-' : m + '분'}</b></td><td colspan="6">최대 수심 ${md !== null ? md + ' m' : '-'}</td></tr>` : ''}</table></div>`
+    + LF.slice(0, LINC).filter(g => !g.dive).map(g => ({...g, f: g.f.filter(([k]) => !skip.has(k))})).filter(g => g.f.length).map(g => `<div class="k"><h4>${g.g}</h4><div class="kv">${kvRows(g.f).map(([k, lab, t, w]) => `<div class="${w ? 'w' : ''}"><b>${lab}</b><span>${esc(k === 'gas' && l.gas !== '공기' && l.fo2 ? l.gas + ' (O₂ ' + l.fo2 + '%)' : v(l, k)) || '-'}</span></div>`).join('')}</div></div>`).join('')
     + (hasInc(l) ? `<div class="k"><div class="incb"><b>⚠ 사고 · 이상 보고</b> — ${esc(v(l, 'itype')) || '유형 미입력'}<div style="white-space:pre-wrap;margin-top:4px;color:#111">${esc(l.idesc) || '상세 보고 미작성'}</div></div></div>` : '<div class="k"><h4>사고 · 이상 보고</h4><div>없음</div></div>')
     + (l.note ? `<div class="k"><h4>비고</h4><div style="white-space:pre-wrap">${esc(l.note)}</div></div>` : '')
     + `<div class="k"><h4>로그북 서명</h4><table style="margin-top:4px;table-layout:fixed"><colgroup><col style="width:128px"><col><col style="width:128px"><col></colgroup><tr><th>잠수사 1</th><td>${esc(l.diver)} ${l.sigD ? `<img src="${l.sigD}" alt="">` : ''}</td><th>잠수사 2</th><td>${esc(l.buddy)} ${l.sigB ? `<img src="${l.sigB}" alt="">` : ''}</td></tr></table></div>`;
@@ -1031,7 +1073,7 @@ const ormLogs = () => {
 };
 function paintOrmLogs() {
   const box = $('o-logs'); if (!box) return;
-  box.innerHTML = ormLogs().map(l => { const m = mins(l); return `<div class="olog"><span class="n">#${esc(l.no)}</span><span class="t">${esc(l.date)} ${esc(l.site || '지점 미입력')}<small>${l.maxd ? esc(l.maxd) + 'm' : '수심 -'} · ${m === null ? '-' : m + '분'} · 잠수사 1 ${esc(l.diver || '-')}${l.sigD ? ' ✓' : ''} · 잠수사 2 ${esc(l.buddy || '-')}${l.sigB ? ' ✓' : ''}</small></span></div>`; }).join('');
+  box.innerHTML = ormLogs().map(l => { const m = mins(l); return `<div class="olog"><span class="n">#${esc(l.no)}</span><span class="t">${esc(l.date)} ${esc(l.site || '지점 미입력')}<small>${ndv(l) > 1 ? ndv(l) + '회 · ' : ''}${maxD(l) !== null ? maxD(l) + 'm' : '수심 -'} · ${m === null ? '-' : m + '분'} · 잠수사 1 ${esc(l.diver || '-')}${l.sigD ? ' ✓' : ''} · 잠수사 2 ${esc(l.buddy || '-')}${l.sigB ? ' ✓' : ''}</small></span></div>`; }).join('');
 }
 function logReport() {
   const l = L();
@@ -1044,9 +1086,9 @@ function allReport() {
   const rows = sorted().reverse().filter(x => x.done || x.id === LB.cur), tot = rows.reduce((a, x) => a + (mins(x) || 0), 0), names = [...new Set(rows.map(x => x.diver).filter(Boolean))].join(', ');
   $('rep').innerHTML = `
     <div class="hd"><div><div style="font-size:11px;color:#555">Scientific Diving Korea · Dive Log Summary</div><h1>잠수 로그북 요약</h1></div><div style="font-size:13px;color:#333;text-align:right">${esc(names)}<br>출력 ${today()}</div></div>
-    <div class="big"><div>총 잠수<b>${rows.length} 회</b></div><div>총 잠수 시간<b>${Math.floor(tot / 60)}시간 ${tot % 60}분</b></div><div>최대 수심<b>${Math.max(0, ...rows.map(x => num(x.maxd) || 0))} m</b></div><div>사고 보고<b>${rows.filter(hasInc).length} 건</b></div></div>
-    <table style="font-size:12px"><tr><th>#</th><th>날짜</th><th>지점</th><th>구분</th><th>방식 · 기체</th><th>최대 수심</th><th>시간</th><th>잠수사 2</th><th>사고</th></tr>
-    ${rows.map(x => `<tr><td>${esc(x.no)}</td><td>${esc(x.date)}</td><td>${esc(x.site)}</td><td>${esc(x.cls)}</td><td>${esc(x.mode)} · ${esc(x.gas)}</td><td>${x.maxd ? esc(x.maxd) + 'm' : '-'}</td><td>${mins(x) ?? '-'}분</td><td>${esc(x.buddy)}</td><td style="${hasInc(x) ? 'color:#d62839;font-weight:700' : ''}">${hasInc(x) ? '있음' : '-'}</td></tr>`).join('')}</table>
+    <div class="big"><div>총 잠수<b>${rows.reduce((a, x) => a + ndv(x), 0)} 회 · ${rows.length}일</b></div><div>총 잠수 시간<b>${Math.floor(tot / 60)}시간 ${tot % 60}분</b></div><div>최대 수심<b>${Math.max(0, ...rows.map(x => maxD(x) || 0))} m</b></div><div>사고 보고<b>${rows.filter(hasInc).length} 건</b></div></div>
+    <table style="font-size:12px"><tr><th>#</th><th>날짜</th><th>지점</th><th>구분</th><th>방식 · 기체</th><th>횟수</th><th>최대 수심</th><th>시간</th><th>잠수사 2</th><th>사고</th></tr>
+    ${rows.map(x => `<tr><td>${esc(x.no)}</td><td>${esc(x.date)}</td><td>${esc(x.site)}</td><td>${esc(x.cls)}</td><td>${esc(x.mode)} · ${esc(x.gas)}</td><td>${ndv(x)}회</td><td>${maxD(x) !== null ? maxD(x) + 'm' : '-'}</td><td>${mins(x) ?? '-'}분</td><td>${esc(x.buddy)}</td><td style="${hasInc(x) ? 'color:#d62839;font-weight:700' : ''}">${hasInc(x) ? '있음' : '-'}</td></tr>`).join('')}</table>
     <div class="foot"><img src="${LOGO}" alt="USOKOREA"><span>USOKOREA DIVING PROGRAM · 유에스오코리아</span></div>`;
 }
 const lname = ext => `잠수로그_${L().no || ''}_${L().date || today()}.${ext}`;
@@ -1084,7 +1126,7 @@ function pentries() {
     const who = (l[k] || '').trim(); if (!who || !l.date) continue;
     const key = l.date + '|' + who;
     if (!map.has(key)) map.set(key, {key, date: l.date, who, roles: new Set(), sites: new Set(), dives: 0, min: 0});
-    const e = map.get(key); e.roles.add(role); if (l.site) e.sites.add(l.site); e.dives++; e.min += mins(l) || 0;
+    const e = map.get(key); e.roles.add(role); if (l.site) e.sites.add(l.site); e.dives += ndv(l); e.min += mins(l) || 0;
   }
   // every entry is also kept in the pay store, so a record stays even if its log is later edited or deleted
   let dirty = false;
